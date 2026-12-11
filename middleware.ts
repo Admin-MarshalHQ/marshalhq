@@ -15,6 +15,7 @@ const accountMiddleware = auth((req) => {
     path === "/" ||
     path === "/api/demo-analytics" ||
     path === "/api/cron/mail" ||
+    path === "/api/queues/shift-mail" ||
     path === "/login" ||
     path === "/login/founder" ||
     path === "/signup" ||

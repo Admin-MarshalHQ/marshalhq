@@ -118,7 +118,9 @@ export async function rehearse({ browser, base, expires, db, mail, restartPaused
     await go(page, '/settings');
     await fill(page, { phone: person.phone });
     const [save] = await Promise.all([page.waitForResponse(response => response.request().method() === 'POST' && response.url().endsWith('/settings')), button(page, 'Save phone').click()]);
-    assert((await save.finished()) === null);
+    // A same-URL redirect may not signal response.finished() in Chromium.
+    // Verify the POST and the persisted value instead.
+    assert(save.status() >= 200 && save.status() < 400);
     assert.equal((await db.user.findUniqueOrThrow({ where: { email: person.email } })).phone, person.phone);
     return href;
   };
@@ -263,6 +265,31 @@ export async function rehearse({ browser, base, expires, db, mail, restartPaused
   };
 
   const future = await createAndBook({ name: 'QA Future Day', applicants: [[alex, a], [bryn, b], [casey, c]], verifyClearance: true });
+  // Simulate a provider failure for one booked person after validating the
+  // original capture. Only this disposable database is changed.
+  const mailJob = await db.mailDelivery.findFirstOrThrow({
+    where: { shiftId: future.id, notification: { kind: 'APPLICATION_ACCEPTED', link: '/marshal/applications/' + future.apps[0] } },
+  });
+  await db.mailDelivery.update({ where: { id: mailJob.id }, data: { sentAt: null, retryAt: date(1) } });
+  for (const [page, path] of [[manager, '/manager'], [founder, '/founder']]) {
+    await go(page, path);
+    await shown(main(page), 'Shift emails pending');
+    await page.locator('[role="status"]').getByRole('link', { name: future.name }).click();
+    await at(page, path + '/shifts/' + future.id);
+    await shown(main(page), '1 shift email pending');
+  }
+  await booking(manager, future.id);
+  const pending = text(main(manager), 'Booking email pending for this marshal');
+  await pending.waitFor();
+  assert.equal(await main(manager).getByText(/Booking email pending for this marshal/).count(), 1);
+  await contact(manager, a);
+  await contact(manager, b);
+  await button(manager, 'Retry shift emails').click();
+  await pending.waitFor({ state: 'hidden' });
+  assert((await db.mailDelivery.findUniqueOrThrow({ where: { id: mailJob.id } })).sentAt);
+  await go(founder, '/founder');
+  await absent(main(founder), 'Shift emails pending');
+  section('Pending booking notice is visible to the manager and operator, then clears after local retry');
   await application(casey, future.apps[2]);
   await shown(main(casey), 'Shift filled');
   assert.equal((await db.application.findUniqueOrThrow({ where: { id: future.apps[2] } })).status, 'APPLIED');
@@ -273,6 +300,9 @@ export async function rehearse({ browser, base, expires, db, mail, restartPaused
   await shown(main(casey), /Not selected|Rejected/);
   await noContact(casey, people.manager);
   await mail.get(c.email, `Not selected: ${future.name}`);
+  await db.mailDelivery.findFirstOrThrow({
+    where: { shiftId: future.id, notification: { kind: 'APPLICATION_REJECTED', user: { email: c.email } } },
+  });
   await application(alex, future.apps[1]);
   await absent(main(alex), future.name);
   await noContact(alex, people.manager);

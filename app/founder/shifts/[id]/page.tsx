@@ -62,6 +62,8 @@ export default async function FounderShiftDetailPage({
   });
   if (!shift) notFound();
 
+  const pendingMail = await prisma.mailDelivery.count({ where: { shiftId: shift.id, sentAt: null } });
+
   const pause = async () => {
     "use server";
     await setShiftPausedAction(shift.id, true);
@@ -101,6 +103,12 @@ export default async function FounderShiftDetailPage({
         </Link>
       </div>
 
+      {pendingMail > 0 && (
+        <Alert tone="warn">
+          {pendingMail} shift {pendingMail === 1 ? "email pending" : "emails pending"}. Check urgent changes with the hirer.
+          Hold new activity if the parties cannot be reached.
+        </Alert>
+      )}
       {shift.paused && (
         <Alert tone="warn">
           This shift is paused. It does not appear in marshal browsing and

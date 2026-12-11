@@ -155,7 +155,7 @@ try {
     const tests = [
       'booking-integrity.test.cjs', 'booking-wrap-cancellation.test.cjs', 'email-verification.test.cjs',
       'functional-bug-log.test.cjs', 'pilot-security.test.cjs', 'private-pilot-admission.test.cjs',
-      'privacy-review.test.cjs', 'public-intake-hold.test.cjs', 'vacancy-release.test.cjs',
+      'privacy-review.test.cjs', 'public-intake-hold.test.cjs', 'vacancy-release.test.cjs', 'shift-mail-retry.test.cjs',
       'workspace_regression_tests.ts', 'auth_email_tests.ts', 'demo-regression.test.ts',
     ].map(file => `scripts/${file}`);
     checked(process.execPath, ['--import', 'tsx', '--test', '--test-concurrency=1', ...tests], { stdio: 'inherit' });

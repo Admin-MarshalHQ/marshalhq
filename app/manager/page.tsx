@@ -1,3 +1,4 @@
+import { PendingShiftEmails } from "@/components/ShiftEmailStatus";
 import { managerApplicationAccess } from "@/lib/manager-application-access";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -79,6 +80,7 @@ export default async function ManagerDashboard() {
         }
       />
 
+      <PendingShiftEmails />
       {attention.length > 0 && (
         <div className="mb-6">
           <AttentionList>
