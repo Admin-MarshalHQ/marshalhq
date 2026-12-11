@@ -1,0 +1,25 @@
+name: Setru iPhone
+on:
+  push:
+    branches: [feat/native-iphone]
+    paths: ['ios/**', '.github/workflows/iphone.yml']
+permissions:
+  contents: read
+concurrency:
+  group: iphone-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  ios:
+    runs-on: macos-26
+    timeout-minutes: 12
+    defaults:
+      run:
+        working-directory: ios
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: xcodebuild -version && swift test
+      - name: Build and launch on an iPhone simulator
+        if: hashFiles('ios/Setru.xcodeproj/project.pbxproj') != ''
+        run: bash simulator.sh
