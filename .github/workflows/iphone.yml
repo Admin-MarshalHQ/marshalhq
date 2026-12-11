@@ -21,5 +21,4 @@ jobs:
           persist-credentials: false
       - run: xcodebuild -version && swift test
       - name: Build and launch on an iPhone simulator
-        if: hashFiles('ios/Setru.xcodeproj/project.pbxproj') != ''
         run: bash simulator.sh
