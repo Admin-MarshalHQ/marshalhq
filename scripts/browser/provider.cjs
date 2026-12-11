@@ -7,7 +7,8 @@ assert.equal(new URL(process.env.DATABASE_URL).pathname, "/setru_browser");
 assert.equal(new URL(process.env.APP_BASE_URL).hostname, "localhost");
 assert.equal(process.env.RESEND_API_KEY, "setru-qa-local");
 const localFetch = globalThis.fetch;
-let outage = true;
+// A restart to change operator cover must not restart the provider outage.
+let outage = process.env.SETRU_QA_OUTAGE === "1";
 globalThis.fetch = async (input, init) => {
   const request = new Request(input, init);
   const target = new URL(request.url);

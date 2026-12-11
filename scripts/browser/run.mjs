@@ -67,14 +67,14 @@ async function stopApp() {
   }
   app = undefined;
 }
-async function startApp(open, covered = true) {
+async function startApp(open, covered = true, failBooking = false) {
   await stopApp();
   const next = './node_modules/next/dist/bin/next';
   const launch = compiled ? ['--require', './scripts/browser/provider.cjs', next, 'start'] : [next, 'dev'];
   app = spawn(process.execPath, [...launch, '--hostname', '127.0.0.1', '--port', new URL(env.APP_BASE_URL).port], {
     env: {
       ...env,
-      ...(compiled && { RESEND_API_KEY: 'setru-qa-local' }),
+      ...(compiled && { RESEND_API_KEY: 'setru-qa-local', SETRU_QA_OUTAGE: failBooking ? '1' : '0' }),
       SETRU_PRIVATE_PILOT_ADMISSION: open ? '1' : '0',
       SETRU_PRIVATE_PILOT_COVER_UNTIL: covered ? env.SETRU_PRIVATE_PILOT_COVER_UNTIL : '2020-01-01T00:00:00Z',
     },
@@ -158,7 +158,7 @@ try {
     ...(process.env.SETRU_QA_CHROMIUM && { executablePath: process.env.SETRU_QA_CHROMIUM }),
   });
   console.log(`Isolated browser rehearsal · ${checked('git', ['rev-parse', '--short', 'HEAD']).trim()} · Chromium ${browser.version()}`);
-  await startApp(true);
+  await startApp(true, true, true);
   await rehearse({ browser, base, expires, db, mail, restartPaused: () => startApp(false), changeCover: covered => startApp(true, covered) });
   browserCompleted = true;
   console.log('PASS · isolated mobile browser rehearsal');
