@@ -17,6 +17,7 @@ const accountMiddleware = auth((req) => {
     path === "/manifest.webmanifest" ||
     path === "/api/demo-analytics" ||
     path === "/api/cron/mail" ||
+    path === "/api/queues/shift-mail" ||
     path === "/login" ||
     path === "/login/founder" ||
     path === "/signup" ||

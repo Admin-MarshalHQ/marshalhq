@@ -1,3 +1,4 @@
+import { scheduleShiftRetry } from "@/lib/shift-mail-retry";
 import { hasOpenSlot } from "@/lib/capacity";
 import { isStandbyNotice, notificationInboxText } from "@/lib/copy";
 import { pilotDocuments } from "@/lib/pilot-documents";
@@ -129,15 +130,23 @@ export async function dispatchDelivery(id: string, retryNow = false) {
   if (!message) throw new Error("Email job has no recipient");
   const result = await sendEmail({ ...message, idempotencyKey: "setru-" + id });
   const delay = Math.min(3600000, 30000 * 2 ** Math.min(job.attempts - 1, 7));
-  await prisma.mailDelivery.updateMany({
+  const retryAt = new Date(Date.now() + delay);
+  const updated = await prisma.mailDelivery.updateMany({
     where: { id, lease }, data: result.ok
       ? { sentAt: new Date(), lease: null }
-      : { retryAt: new Date(Date.now() + delay), lease: null },
+      : { retryAt, lease: null },
   });
+  if (updated.count && !result.ok && job.shiftId) return retryAt;
 }
 
 export async function flushNotificationEmails(ids: string[], retryNow = false) {
-  await Promise.allSettled(ids.map(id => dispatchDelivery(id, retryNow)));
+  const results = await Promise.allSettled(ids.map(async id => {
+    const pending = await dispatchDelivery(id, retryNow);
+    if (pending) await scheduleShiftRetry(id, pending);
+  }));
+  if (results.some(result => result.status === "rejected")) {
+    console.error("[mail] Dispatch interrupted. Check pending email.");
+  }
 }
 
 export async function retryDueDeliveries() {

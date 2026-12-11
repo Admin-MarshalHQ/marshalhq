@@ -113,6 +113,8 @@ test("one scoped vacancy, individual stages and durable brief across a hold", as
     return fd;
   };
   const version = briefVersion(shift);
+  const covered = "2099-11-20T00:00:00Z";
+  process.env.SETRU_PRIVATE_PILOT_COVER_UNTIL = covered;
   const fields = {
     decision: "release",
     expiresAt: "2099-11-20T00:00:00Z",
@@ -187,6 +189,17 @@ test("one scoped vacancy, individual stages and durable brief across a hold", as
     /occupied/,
   );
   let current = await release();
+  for (const expiresAt of ["2099-11-20T00:00:01Z", "2099-02-30T00:00:00Z"]) {
+    assert.match(await act(founder, recordVacancyRelease, shift.id, version, current.id,
+      form({ ...fields, expiresAt })), /cover|invalid/);
+    assert.equal((await release()).id, current.id);
+  }
+  for (const cutoff of ["", "invalid", "2020-01-01T00:00:00Z"]) {
+    process.env.SETRU_PRIVATE_PILOT_COVER_UNTIL = cutoff;
+    assert(!clearedFor(shift, current, "view", marshal.id));
+    assert.match(await act(manager, publishShiftAction, shift.id, shift.updatedAt.toISOString()), /clearance/);
+  }
+  process.env.SETRU_PRIVATE_PILOT_COVER_UNTIL = covered;
   assert(clearedFor(shift, current, "view", marshal.id));
   assert(!clearedFor(shift, current, "view", other.id));
   assert(!clearedFor({ ...shift, rate: 155 }, current, "view", marshal.id));
@@ -231,6 +244,9 @@ test("one scoped vacancy, individual stages and durable brief across a hold", as
     (await action(marshal, shift, version, "old")).error,
     /current brief/,
   );
+  process.env.SETRU_PRIVATE_PILOT_COVER_UNTIL = "2020-01-01T00:00:00Z";
+  assert.match((await action(marshal)).error, /not been cleared/);
+  process.env.SETRU_PRIVATE_PILOT_COVER_UNTIL = covered;
   assert.match(await action(marshal), /applied=1/);
   const booking = await db.application.findFirstOrThrow({
     where: { shiftId: shift.id },
@@ -322,10 +338,18 @@ test("one scoped vacancy, individual stages and durable brief across a hold", as
     ),
     /saved/,
   );
+  // Earlier global cover cutoff overrides a still-live, bookable release.
+  process.env.SETRU_PRIVATE_PILOT_COVER_UNTIL = "2020-01-01T00:00:00Z";
+  assert.equal(await rendersPendingName(), false);
+  assert.match(await act(manager, acceptApplicationAction, booking.id), /stale/);
+  assert.equal((await db.application.findUniqueOrThrow({ where: { id: booking.id } })).status, "APPLIED");
+  process.env.SETRU_PRIVATE_PILOT_COVER_UNTIL = covered;
   assert.match(
     await act(manager, acceptApplicationAction, booking.id),
     /booking/,
   );
+  delete process.env.SETRU_PRIVATE_PILOT_COVER_UNTIL;
+  assert.equal((await applicants(await managerApplicationAccess(manager.id))).length, 1);
   current = await release();
   assert.match(
     await act(

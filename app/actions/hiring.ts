@@ -357,7 +357,7 @@ export async function rejectApplicationAction(applicationId: string) {
         app.shift.dailyEndTime,
       )}). Your profile stays visible for other open shifts.`,
     };
-    emailQueue.push(await saveNotice(tx, rejectedNote));
+    emailQueue.push(await saveNotice(tx, rejectedNote, app.shiftId));
     return true;
   });
   if (!changed) redirect(`/manager/shifts/${app.shiftId}/applicants/${app.id}?stale=1`);

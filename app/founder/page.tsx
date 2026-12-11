@@ -1,3 +1,4 @@
+import { PendingShiftEmails } from "@/components/ShiftEmailStatus";
 import { disputedRelease } from "@/lib/attendance";
 import { requireFounder } from "@/lib/access";
 import Link from "next/link";
@@ -51,6 +52,7 @@ export default async function FounderOverviewPage() {
         subtitle="Internal review only. No automated moderation — pause, hide, and note as needed."
       />
 
+      <PendingShiftEmails founder />
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
         <StatCard label="Shifts with attendance disputes" value={disputedShifts} href="/founder/shifts?filter=disputes" />
         <StatCard

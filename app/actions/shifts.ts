@@ -446,6 +446,8 @@ export async function retryShiftEmailAction(id: string) {
   await getOwnedShift(id, managerId);
   const jobs = await prisma.mailDelivery.findMany({ where: { shiftId: id, sentAt: null }, take: 30, select: { id: true } });
   await flushNotificationEmails(jobs.map(job => job.id), true);
+  revalidatePath("/manager");
+  revalidatePath("/founder");
   revalidatePath(`/manager/shifts/${id}`);
   revalidatePath(`/manager/shifts/${id}/booking`);
 }

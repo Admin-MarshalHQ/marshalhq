@@ -1,3 +1,4 @@
+import { staffedUntil } from "@/lib/pilot-cover";
 import { createHash } from "node:crypto";
 import type { Shift } from "@prisma/client";
 
@@ -50,6 +51,7 @@ export function clearedFor(
 ) {
   if (
     !release ||
+    !staffedUntil(now) ||
     release.activeSlot !== "GB-pilot" ||
     release.expiresAt <= now ||
     !shift.engagementTerms ||
