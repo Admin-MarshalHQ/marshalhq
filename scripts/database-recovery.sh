@@ -70,7 +70,7 @@ SELECT
    WHERE n.nspname='public' AND c.relrowsecurity AND c.relname IN
    ('AttendanceChange','FounderLoginPasscode','FounderSession','MailDelivery','RequestBudget'))
   AND NOT EXISTS (SELECT 1 FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace
-                  WHERE n.nspname='public' AND c.relname IN ('PilotJoinCode','PilotAgreement','VacancyRelease') AND NOT c.relrowsecurity)
+                  WHERE n.nspname='public' AND c.relname IN ('PilotJoinCode','PilotAgreement','VacancyRelease','BetaSignupCode','BetaRegistration','BetaDecision') AND NOT c.relrowsecurity)
   AND EXISTS (SELECT 1 FROM pg_catalog.pg_trigger
               WHERE tgrelid='public."User"'::regclass AND tgname='setru_disable_sessions'
               AND tgenabled IN ('O','A') AND NOT tgisinternal)

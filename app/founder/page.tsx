@@ -12,6 +12,7 @@ export default async function FounderOverviewPage() {
   // Small readout — counts, plus a peek at the latest items. Intentionally
   // not a dashboard; each tile just links the founder to the relevant list.
   const [
+    pendingRegistrations,
     pendingConfirmations,
     confirmedWaitlist,
     userCount,
@@ -26,6 +27,7 @@ export default async function FounderOverviewPage() {
     disputedShifts,
     latestSupport,
   ] = await Promise.all([
+    prisma.betaRegistration.count({ where: { status: "PENDING" } }),
     prisma.waitlistEntry.count({ where: pendingWaitlist }),
     prisma.waitlistEntry.count({ where: { source: waitlistSource, withdrawnAt: null, consentToContact: true } }),
     prisma.user.count(),
@@ -60,6 +62,7 @@ export default async function FounderOverviewPage() {
 
       <PendingShiftEmails founder />
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        <StatCard label="Public registrations" value={pendingRegistrations} sub="Awaiting review" href="/founder/registrations" />
         <StatCard label="Confirmed waitlist" value={confirmedWaitlist}
           sub={pendingConfirmations ? `${pendingConfirmations} pending email${pendingConfirmations === 1 ? "" : "s"}` : undefined}
           href={pendingConfirmations ? "/founder/waitlist?filter=pending" : "/founder/waitlist"} />

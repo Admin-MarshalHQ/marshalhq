@@ -21,6 +21,7 @@ model User {
   disabledAt DateTime?
   founderSessions FounderSession[]
   pilotAgreements PilotAgreement[]
+  betaRegistration BetaRegistration?
   role           String   @default("UNSET") // Role: MANAGER | MARSHAL | UNSET
   phone          String?
   emailVerifiedAt DateTime?
@@ -380,4 +381,43 @@ model PilotAgreement {
   user User @relation(fields: [userId], references: [id], onDelete: Restrict)
 
   @@unique([userId, role, termsVersion, noticeVersion])
+}
+
+// No address or password is held before inbox verification.
+model BetaSignupCode {
+  tokenHash String @id
+  inboxHash String
+  expiresAt DateTime
+  @@index([expiresAt])
+  @@index([inboxHash])
+}
+
+// Public registration never creates a private-pilot invitation or agreement.
+model BetaRegistration {
+  userId        String @id
+  user          User @relation(fields: [userId], references: [id], onDelete: Restrict)
+  role          String
+  terms         String
+  notice        String
+  termsVersion  String
+  noticeVersion String
+  acceptedAt    DateTime @default(now())
+  status        String @default("PENDING")
+  revision      Int @default(0)
+  hirerRef      String?
+  decisions     BetaDecision[]
+  @@index([status, acceptedAt])
+}
+
+model BetaDecision {
+  id        String @id @default(cuid())
+  userId    String
+  account   BetaRegistration @relation(fields: [userId], references: [userId], onDelete: Restrict)
+  revision  Int
+  reviewer  String
+  decision  String
+  hirerRef  String?
+  evidence  String
+  createdAt DateTime @default(now())
+  @@unique([userId, revision])
 }

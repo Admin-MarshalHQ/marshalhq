@@ -7,7 +7,7 @@ import { requireRole } from "@/lib/access";
 import { auth } from "@/lib/auth";
 import {
   ManagerProfileSchema,
-  MarshalProfileSchema,
+  parseMarshalInput, marshalFields,
   PhoneSchema,
 } from "@/lib/zod";
 
@@ -16,28 +16,13 @@ export type ProfileActionState = {
   fieldErrors?: Partial<Record<string, string>>;
 } | null;
 
-function parseBool(v: unknown): boolean | null {
-  if (v === "true") return true;
-  if (v === "false") return false;
-  return null;
-}
-
 export async function saveMarshalProfileAction(
   _prev: ProfileActionState,
   formData: FormData,
 ): Promise<ProfileActionState> {
   const { id: userId } = await requireRole("MARSHAL");
 
-  const parsed = MarshalProfileSchema.safeParse({
-    fullName: formData.get("fullName"),
-    baseLocation: formData.get("baseLocation"),
-    travelRadiusMiles: formData.get("travelRadiusMiles"),
-    experienceSummary: formData.get("experienceSummary"),
-    availability: formData.get("availability"),
-    hasTransport: formData.get("hasTransport") ?? "",
-    hasDriversLicence: formData.get("hasDriversLicence") ?? "",
-    training: formData.get("training") ?? "",
-  });
+  const parsed = parseMarshalInput(formData);
   if (!parsed.success) {
     return {
       error: parsed.error.issues[0]?.message ?? "Invalid input",
@@ -50,30 +35,9 @@ export async function saveMarshalProfileAction(
       ),
     };
   }
-  const d = parsed.data;
+  const data = marshalFields(parsed.data);
   await prisma.marshalProfile.upsert({
-    where: { userId },
-    create: {
-      userId,
-      fullName: d.fullName,
-      baseLocation: d.baseLocation,
-      travelRadiusMiles: d.travelRadiusMiles,
-      experienceSummary: d.experienceSummary,
-      availability: d.availability,
-      hasTransport: parseBool(d.hasTransport),
-      hasDriversLicence: parseBool(d.hasDriversLicence),
-      training: d.training || null,
-    },
-    update: {
-      fullName: d.fullName,
-      baseLocation: d.baseLocation,
-      travelRadiusMiles: d.travelRadiusMiles,
-      experienceSummary: d.experienceSummary,
-      availability: d.availability,
-      hasTransport: parseBool(d.hasTransport),
-      hasDriversLicence: parseBool(d.hasDriversLicence),
-      training: d.training || null,
-    },
+    where: { userId }, create: { userId, ...data }, update: data,
   });
   revalidatePath("/marshal/profile");
   revalidatePath("/marshal");

@@ -149,8 +149,8 @@ export async function correctPilotRoleAction(id: string, previous: string, form:
   const next = previous === "MANAGER" ? "MARSHAL" : "MANAGER";
   const saved = await prisma.$transaction(async tx => {
     await tx.$queryRaw`SELECT id FROM "User" WHERE id = ${id} FOR UPDATE`;
-    const user = await tx.user.findUnique({ where: { id }, include: { _count: { select: { shifts: true, applications: true } } } });
-    if (!user || user.role !== previous || user.disabledAt || isFounderEmail(user.email) ||
+    const user = await tx.user.findUnique({ where: { id }, include: { betaRegistration: { select: { userId: true } }, _count: { select: { shifts: true, applications: true } } } });
+    if (!user || user.betaRegistration || user.role !== previous || user.disabledAt || isFounderEmail(user.email) ||
         user._count.shifts || user._count.applications) return false;
     const intended = invitedRole(user.email);
     if (intended && intended !== next) return false;

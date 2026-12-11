@@ -90,6 +90,7 @@ export async function acknowledgePilotDocuments(_state: JoinState, form: FormDat
   const user = await requireUser();
   if (!admissionOpen()) return paused;
   const role = invitedRole(user.email);
+  if (await prisma.betaRegistration.findUnique({ where: { userId: user.id }, select: { userId: true } })) return paused;
   if (!user.emailVerifiedAt || !role || role === "CONFLICT" || role !== user.role || isReservedSignupEmail(user.email!)) {
     return { message: "This invitation requires the verified account and role named by the operator." };
   }

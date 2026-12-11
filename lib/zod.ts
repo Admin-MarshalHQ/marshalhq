@@ -229,3 +229,45 @@ export const WaitlistEntrySchema = z.object({
     errorMap: () => ({ message: "Choose your role" }),
   }),
 });
+
+export function parseShiftInput(fd: FormData) {
+  return ShiftDraftSchema.safeParse({
+    productionName: fd.get("productionName"),
+    location: fd.get("location"),
+    startDate: fd.get("startDate"),
+    endDate: fd.get("endDate"),
+    dailyStartTime: fd.get("dailyStartTime"),
+    dailyEndTime: fd.get("dailyEndTime"),
+    marshalsNeeded: fd.get("marshalsNeeded"),
+    rate: fd.get("rate"),
+    rateUnit: fd.get("rateUnit"),
+    duties: fd.get("duties"),
+    engagementTerms: fd.get("engagementTerms") ?? "",
+    parkingTravel: fd.get("parkingTravel") ?? "",
+    experienceNotes: fd.get("experienceNotes") ?? "",
+  });
+}
+
+function parseBool(v: unknown): boolean | null {
+  if (v === "true") return true;
+  if (v === "false") return false;
+  return null;
+}
+
+export function parseMarshalInput(formData: FormData) {
+  return MarshalProfileSchema.safeParse({
+    fullName: formData.get("fullName"),
+    baseLocation: formData.get("baseLocation"),
+    travelRadiusMiles: formData.get("travelRadiusMiles"),
+    experienceSummary: formData.get("experienceSummary"),
+    availability: formData.get("availability"),
+    hasTransport: formData.get("hasTransport") ?? "",
+    hasDriversLicence: formData.get("hasDriversLicence") ?? "",
+    training: formData.get("training") ?? "",
+  });
+}
+
+export function marshalFields(d: z.infer<typeof MarshalProfileSchema>) {
+  return { ...d, hasTransport: parseBool(d.hasTransport),
+    hasDriversLicence: parseBool(d.hasDriversLicence), training: d.training || null };
+}

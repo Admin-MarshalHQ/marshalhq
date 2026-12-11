@@ -1,86 +1,12 @@
 "use server";
 
-import { intakeHeld } from "@/lib/intake";
-
-import { invitedRole } from "@/lib/pilot-participant";
-import bcrypt from "bcryptjs";
 import { prisma } from "@/lib/db";
-import { SignupSchema } from "@/lib/zod";
-import { signIn } from "@/lib/auth";
+import { signIn, auth } from "@/lib/auth";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
-import { auth } from "@/lib/auth";
-import { isReservedSignupEmail } from "@/lib/access";
 import { safeNextPath } from "@/lib/redirect";
-import { issueEmailVerification } from "@/lib/email-verification";
 
 export type ActionState = { error?: string } | null;
-
-export async function signupAction(
-  _prev: ActionState,
-  formData: FormData,
-): Promise<ActionState> {
-  if (intakeHeld()) return { error: "New registrations are paused." };
-  const parsed = SignupSchema.safeParse({
-    email: formData.get("email"),
-    password: formData.get("password"),
-    role: formData.get("role"),
-    companyName: formData.get("companyName") ?? "",
-    displayName: formData.get("displayName") ?? "",
-  });
-  if (!parsed.success) {
-    return { error: parsed.error.issues[0]?.message ?? "Invalid input" };
-  }
-  const { email, password, role, companyName, displayName } = parsed.data;
-  // Founder access is pre-provisioned server-side only — never via the public
-  // signup form. Reject any attempt to claim a FOUNDER_EMAILS address (or one
-  // of the hardcoded reserved addresses) through this path. The hardcoded
-  // fallback means the signup blockade still holds even if FOUNDER_EMAILS is
-  // empty or misconfigured in a deployed environment, so an env mistake can
-  // never turn signup into a founder-account creation path. A generic message
-  // is returned so the form doesn't double as an enumeration oracle.
-  if (isReservedSignupEmail(email)) {
-    return {
-      error:
-        "This email can\u2019t be used to create an account. If you think this is a mistake, contact support.",
-    };
-  }
-  const intended = invitedRole(email);
-  if (intended && intended !== role) return { error: "Use the role in your pilot invitation or contact support to correct it." };
-  const existing = await prisma.user.findUnique({ where: { email } });
-  if (existing) return { error: "An account with that email already exists." };
-  const passwordHash = await bcrypt.hash(password, 10);
-
-  const created = await prisma.user.create({
-    data: {
-      email,
-      passwordHash,
-      emailVerifiedAt: null,
-      role,
-      managerProfile:
-        role === "MANAGER"
-          ? {
-              create: {
-                companyName: companyName!,
-                displayName: displayName!,
-              },
-            }
-          : undefined,
-    },
-  });
-  const delivery = await issueEmailVerification(created.id, created.email);
-
-  try {
-    await signIn("credentials", {
-      email,
-      password,
-      redirect: false,
-    });
-  } catch {
-    // Fall through: user can log in manually.
-  }
-  redirect(`/verify-email?delivery=${delivery}`);
-}
 
 export async function loginAction(
   _prev: ActionState,

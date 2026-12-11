@@ -229,6 +229,106 @@ export async function rehearse({ browser, base, expires, db, mail, restartPaused
   section('Role-bound, one-use admission, retained copy, password reset and session invalidation');
 
   if (mail.compiled) {
+    const newcomer = await newPage();
+    const publicJoin = async (page, email, role) => {
+      await go(page, '/');
+      await main(page).getByRole('link', { name: 'Create your account' }).click();
+      await at(page, '/signup');
+      await page.locator('input[name=role][value=' + role + ']').check();
+      await fill(page, { email });
+      await button(page, 'Email me a code').click();
+      await shown(page, 'Email code');
+      assert.equal(await db.user.count({ where: { email } }), 0);
+      const msg = await mail.get(email, 'Your Setru registration code');
+      const code = msg.body.match(/\b\d{8}\b/)?.[0];
+      assert(code);
+      await fill(page, { code, password: initialPassword, ...(role === 'MANAGER' ?
+        { displayName: 'QA Jamie', companyName: 'QA Public Films' } : {}) });
+      for (const name of ['agreeTerms', 'receiveNotice']) await field(page, name).check();
+      await button(page, 'Create account').click();
+      await at(page, '/login');
+      await mail.get(email, 'Your Setru registration');
+      await login(page, { email, role }, initialPassword, '/registration');
+      await shown(page, 'Awaiting review');
+      const copy = await page.request.get(base + '/registration/download');
+      assert.equal(copy.status(), 200);
+      const receipt = await copy.text();
+      assert(receipt.includes('Synthetic public terms') && receipt.includes('Synthetic public notice'));
+      const record = await db.user.findUniqueOrThrow({ where: { email }, include: { betaRegistration: true, pilotAgreements: true } });
+      assert.equal(record.betaRegistration.status, 'PENDING');
+      assert.equal(record.pilotAgreements.length, 0);
+      assert.equal(await db.waitlistEntry.count({ where: { email } }), 0);
+      await go(page, role === 'MANAGER' ? '/manager/shifts/new' : '/marshal/shifts');
+      await at(page, '/registration');
+      await go(page, '/founder/registrations');
+      await at(page, '/registration');
+      await absent(main(page), 'Approve role');
+    };
+    const publicEmail = 'jamie@example.invalid';
+    await publicJoin(newcomer, publicEmail, 'MANAGER');
+    const publicMarshal = await newPage();
+    await publicJoin(publicMarshal, 'jo@example.invalid', 'MARSHAL');
+    await go(newcomer, '/registration/prepare');
+    await at(newcomer, '/registration');
+    assert.equal((await alex.request.get(base + '/registration/download')).status(), 404);
+    section('Public registration · two uninvited roles, inbox proof, private receipt and no vacancy access');
+
+    await go(founder, '/founder/users');
+    await founder.getByRole('link', { name: 'Private pilot invitation', exact: true }).click();
+    await at(founder, '/pilot/join');
+    await shown(founder, 'Your private pilot invitation');
+    await go(founder, '/founder');
+    await founder.getByRole('link', {name: /Public registrations/}).click();
+    await shown(founder, publicEmail);
+    const review = founder.locator('form').filter({ has: field(founder, 'hirerRef') });
+    await fill(review, { hirerRef: 'GB-A', evidence: 'REVIEW-A' });
+    await button(review, 'Approve role').click();
+    await shown(founder, 'Registration decision saved.');
+    await go(newcomer, '/manager');
+    await at(newcomer, '/registration');
+    await shown(newcomer, 'Account reviewed');
+    await absent(main(newcomer), 'REVIEW-A');
+    await newcomer.getByRole('link', { name: 'Prepare a brief' }).click();
+    await fill(newcomer, { productionName: 'QA Private Brief', location: 'London', startDate: iso(date(2)),
+      endDate: iso(date(3)), dailyStartTime: '20:00', dailyEndTime: '06:00', marshalsNeeded: '3', rate: '23',
+      duties: 'Pedestrian liaison on the unit base.', engagementTerms: 'QA only. Direct hire at the agreed hourly rate.' });
+    await button(newcomer, 'Submit for review').click();
+    await shown(newcomer, 'Brief submitted for review');
+    const draft = await db.shift.findFirstOrThrow({ where: { productionName: 'QA Private Brief' } });
+    assert.equal(draft.status, 'DRAFT');
+    assert.equal(await db.vacancyRelease.count({where: {shiftId: draft.id}}), 0);
+    await go(alex, '/marshal/shifts/' + draft.id);
+    await absent(main(alex), draft.productionName);
+    await go(founder, '/founder/shifts/' + draft.id);
+    await shown(founder, 'Private for review');
+    assert.equal(await button(founder, 'Record checked clearances').count(), 0);
+    await go(founder, '/founder/registrations');
+    await field(founder, 'evidence').fill('REVIEW-B');
+    await button(founder, 'Approve role').click();
+    await shown(founder, 'No registrations in this view.');
+    await go(publicMarshal, '/registration');
+    await publicMarshal.getByRole('link', { name: 'Prepare your profile' }).click();
+    await fill(publicMarshal, { fullName: 'QA Jo', baseLocation: 'London', travelRadiusMiles: '10',
+      experienceSummary: 'Synthetic location marshal on film productions.' });
+    await button(publicMarshal, 'Create profile').click();
+    await shown(publicMarshal, 'Your private profile is saved.');
+    await go(publicMarshal, '/marshal/shifts/' + draft.id);
+    await at(publicMarshal, '/registration');
+    await absent(main(publicMarshal), draft.productionName);
+    section('Approved manager submits a private overnight brief and marshal prepares a private profile');
+    await founder.getByRole('link', {name:'Approved',exact:true}).click();
+    await shown(founder, publicEmail);
+    const managerCard = founder.getByText(publicEmail, {exact:true}).locator('..');
+    await field(managerCard, 'evidence').fill('HOLD-A');
+    await button(managerCard, 'Hold').click();
+    await shown(founder, 'Registration decision saved.');
+    await go(newcomer, '/registration');
+    await shown(newcomer, 'Registration on hold');
+    await absent(main(newcomer), 'HOLD-A');
+    section('Founder role review · approval, separate hiring hold and private decision history');
+  }
+
+  if (mail.compiled) {
     const email = 'retry@example.invalid';
     await go(founder, '/founder');
     await founder.getByRole('link', { name: /Confirmed waitlist.*1 pending email/ }).click();
@@ -486,6 +586,8 @@ async function exerciseElapsed({ db, manager, alex, bryn, casey, founder, visito
   await shown(visitor, 'Private pilot admission is paused');
   assert.equal(await button(visitor, 'Email me a registration code').count(), 0);
   await go(visitor, '/signup');
+  await shown(visitor, 'Registration is paused');
+  assert.equal(await field(visitor, 'email').count(), 0);
   assert.equal(await field(visitor, 'password').count(), 0);
   await logout(alex);
   await login(alex, a, changedPassword);
