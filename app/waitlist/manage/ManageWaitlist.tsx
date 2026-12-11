@@ -16,7 +16,6 @@ function Choices({ confirmed }: { confirmed: boolean }) {
 }
 
 export default function ManageWaitlist() {
-  const [result, action] = useFormState(manageWaitlistAction, null);
   const [proof, setProof] = useState<string | null>(null);
   useEffect(() => {
     // The private proof is in the fragment, outside request URLs and referrers.
@@ -25,6 +24,11 @@ export default function ManageWaitlist() {
     window.addEventListener("hashchange", update);
     return () => window.removeEventListener("hashchange", update);
   }, []);
+  return <RequestForm key={proof} proof={proof} />;
+}
+
+function RequestForm({ proof }: { proof: string | null }) {
+  const [result, action] = useFormState(manageWaitlistAction, null);
   const left = result === "withdrawn";
   const confirmed = result === "confirmed";
   const invalid = proof === "" || result === "invalid";

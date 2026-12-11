@@ -50,7 +50,7 @@ export async function rehearse({ browser, base, expires, db, mail, restartPaused
   };
   const go = async (page, path) => {
     const response = await page.goto(new URL(path, base).href);
-    assert(response && response.status() < 500, `Server error on ${path.split('/').slice(0, 3).join('/')}`);
+    assert(response && response.status() < 500, `Server error on ${path.split('#')[0].split('/').slice(0, 3).join('/')}`);
   };
   const at = (page, path) => page.waitForURL(url => url.pathname === path);
   const fill = async (page, values) => {
@@ -147,7 +147,9 @@ export async function rehearse({ browser, base, expires, db, mail, restartPaused
     await go(visitor, '/waitlist/manage' + fragment + 'X');
     await button(visitor, 'Confirm my place').click();
     await shown(visitor, 'Open the full link');
-    await go(visitor, '/waitlist/manage' + fragment);
+    // Changing only the fragment does not make a new HTTP request.
+    await visitor.goto(base + '/waitlist/manage' + fragment);
+    await button(visitor, 'Confirm my place').waitFor();
     await visitor.reload();
     assert.equal((await read()).consentToContact, false);
     await button(visitor, 'Confirm my place').click();
