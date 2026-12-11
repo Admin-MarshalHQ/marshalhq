@@ -1,3 +1,4 @@
+import { registrationWindow } from "@/lib/beta-registration";
 import { waitlistOpen } from "@/lib/intake";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -38,6 +39,7 @@ const navigation = [
 export default async function Landing() {
   const session = await auth();
   const open = waitlistOpen();
+  const register = !!registrationWindow();
   if (session?.user?.id) {
     if (session.user.role === "MANAGER") redirect("/manager");
     if (session.user.role === "MARSHAL") redirect("/marshal");
@@ -55,9 +57,9 @@ export default async function Landing() {
           </nav>
           <div className="home-header-actions">
             <Link href="/login" className="shell-link">Log in</Link>
-            <ButtonLink href={open ? "/waitlist" : "/demo"} className="home-nav-waitlist">
-              <span className="hidden sm:inline">{open ? "Join the waitlist" : "View demo"}</span>
-              <span className="sm:hidden">{open ? "Join waitlist" : "Demo"}</span>
+            <ButtonLink href={register ? "/signup" : open ? "/waitlist" : "/demo"} className="home-nav-waitlist">
+              <span className="hidden sm:inline">{register ? "Create account" : open ? "Join the waitlist" : "View demo"}</span>
+              <span className="sm:hidden">{register ? "Sign up" : open ? "Join waitlist" : "Demo"}</span>
             </ButtonLink>
             <details className="home-mobile-menu">
               <summary className="shell-icon list-none" aria-label="About Setru menu">
@@ -83,7 +85,7 @@ export default async function Landing() {
               <ButtonLink href="/demo">
                 View demo <Icon name="arrow" className="size-4 shrink-0" />
               </ButtonLink>
-              <a href="#waitlist" className="home-text-link">{open ? "Join the waitlist" : "Private beta access"}</a>
+              <a href={register ? "/signup" : "#waitlist"} className="home-text-link">{register ? "Create your account" : open ? "Join the waitlist" : "Private beta access"}</a>
             </div>
           </div>
           <ExampleShift />

@@ -22,6 +22,7 @@ export type ApplicationStatus =
   | "PRODUCTION_CANCELLED";
 export type NotificationKind =
   | "PILOT_AGREEMENT"
+  | "BETA_REGISTRATION"
   | "APPLICATION_SUBMITTED"
   | "APPLICATION_ACCEPTED"
   | "APPLICATION_REJECTED"

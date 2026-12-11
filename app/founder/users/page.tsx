@@ -12,6 +12,7 @@ export default async function FounderUsersPage({searchParams}: {searchParams:{ro
     take: 200,
     orderBy: { createdAt: "desc" },
     include: {
+      betaRegistration: { select: { status: true } },
       _count: { select: { applications: true, shifts: true } },
       managerProfile: { select: { id: true, companyName: true, displayName: true, founderNote: true } },
       marshalProfile: { select: { id: true, fullName: true, paused: true } },
@@ -25,7 +26,7 @@ export default async function FounderUsersPage({searchParams}: {searchParams:{ro
         subtitle={`${users.length} accounts \u2014 managers, marshals, and any unset.`}
       />
       {searchParams.role && <p role="status">{searchParams.role === "saved" ? "Account role corrected. The user can sign in again." : "Correction unavailable. Check the invitation, existing hiring activity and required manager details."}</p>}
-      <p className="my-3 text-sm">Invitation sign-up links: <Link className="underline" href="/signup?role=MANAGER">Production manager</Link> · <Link className="underline" href="/signup?role=MARSHAL">Location marshal</Link></p>
+      <p className="my-3 text-sm"><Link className="underline" href="/pilot/join">Private pilot invitation</Link> · <Link className="underline" href="/founder/registrations">Public registrations</Link></p>
       <Card>
         <div className="overflow-x-auto">
           <table className="min-w-full text-sm">
@@ -76,8 +77,8 @@ export default async function FounderUsersPage({searchParams}: {searchParams:{ro
                     <td className="py-2">
                       <p>{u.disabledAt ? "Account disabled" : "Account enabled"}{paused && " · Profile paused"}</p>
                       <p>{u.emailVerifiedAt ? "Email verified" : "Email unverified"}</p>
-                      <p>{isPilotParticipant(u.email, u.role) ? "Pilot invited" : "Pilot access pending"}{invitedRole(u.email) && ` · Invitation: ${invitedRole(u.email)}`}</p>
-                      {!isFounderEmail(u.email) && !u._count.applications && !u._count.shifts && (
+                      <p>{u.betaRegistration ? "Public registration · " + u.betaRegistration.status : isPilotParticipant(u.email, u.role) ? "Pilot invited" : "Pilot access pending"}{invitedRole(u.email) && ` · Invitation: ${invitedRole(u.email)}`}</p>
+                      {!u.betaRegistration && !isFounderEmail(u.email) && !u._count.applications && !u._count.shifts && (
                         <details><summary>Correct role</summary>
                           <form action={correctPilotRoleAction.bind(null, u.id, u.role)} className="space-y-2">
                             {u.role !== "MANAGER" && <>

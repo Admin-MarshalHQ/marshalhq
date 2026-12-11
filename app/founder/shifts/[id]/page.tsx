@@ -42,6 +42,7 @@ export default async function FounderShiftDetailPage({
       manager: {
         select: {
           email: true,
+          betaRegistration: { select: { status: true } },
           managerProfile: { select: { id: true, companyName: true, displayName: true } },
         },
       },
@@ -242,7 +243,9 @@ export default async function FounderShiftDetailPage({
           ) : <p className="text-sm">The booking is paused. Review the case before restoring future calls.</p>}
         </Card>;
       })}
-      <VacancyReleaseForm shift={shift} result={searchParams.vacancyRelease} />
+      {shift.manager.betaRegistration
+        ? <Card>Public beta brief · Private for review. Hiring is closed.</Card>
+        : <VacancyReleaseForm shift={shift} result={searchParams.vacancyRelease} />}
       {searchParams.attendance === "stale" && <Alert tone="warn">The record was not changed. Check the current outcome and enter a reason before saving a different outcome.</Alert>}
       {reviewable.map(app => app.attendanceDays ? Object.entries(recordedDays(app.attendanceDays)).sort().map(([day, outcome]) =>
         <AttendanceForm key={app.id + day} resolving callDate={day} roster={[{ ...app, attendance: outcome }]} action={resolveAttendanceAction.bind(null, shift.id)} />)

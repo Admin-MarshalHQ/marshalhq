@@ -1,5 +1,6 @@
 import { hasPilotAgreement } from "@/lib/pilot-agreement";
 import { founderFreshness } from "@/lib/session-policy";
+import { prisma } from "@/lib/db";
 import { auth } from "@/lib/auth";
 import { redirect } from "next/navigation";
 import { isFounderEmail, isFounderSession } from "@/lib/founder-identity";
@@ -19,6 +20,9 @@ export async function requirePilotUser() {
   if (!user.emailVerifiedAt) redirect("/verify-email");
   if (isFounderEmail(user.email) && !isFounderSession(user)) redirect("/login/founder");
   if (!isPilotParticipant(user.email, user.role)) redirect("/pilot-access");
+  // Listing a public registrant in an invitation file must never silently
+  // convert their verified email or reviewed role into access to the pilot.
+  if (await prisma.betaRegistration.findUnique({ where: { userId: user.id }, select: { userId: true } })) redirect("/registration");
   return user;
 }
 
@@ -58,6 +62,10 @@ export async function requireFounder(fresh = false, returnTo = "/founder") {
 // env list still does. The two checks are independent on purpose so neither
 // can silently fail open.
 const RESERVED_SIGNUP_EMAILS = [
+  "founder@setru.co.uk",
+  "admin@setru.co.uk",
+  "support@setru.co.uk",
+  "noreply@setru.co.uk",
   "founder@marshalhq.com",
   "admin@marshalhq.com",
   "support@marshalhq.com",

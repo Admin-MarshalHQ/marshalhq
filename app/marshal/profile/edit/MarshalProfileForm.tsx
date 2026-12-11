@@ -23,11 +23,13 @@ function boolDefault(v: boolean | null | undefined) {
 
 export default function MarshalProfileForm({
   profile,
+  save = saveMarshalProfileAction,
 }: {
+  save?: typeof saveMarshalProfileAction;
   profile: Pick<MarshalProfile, "fullName" | "baseLocation" | "travelRadiusMiles" | "experienceSummary" |
     "availability" | "hasTransport" | "hasDriversLicence" | "training"> | null;
 }) {
-  const [state, action] = useFormState(saveMarshalProfileAction, null);
+  const [state, action] = useFormState(save, null);
   const [summaryLen, setSummaryLen] = useState(
     profile?.experienceSummary?.length ?? 0,
   );

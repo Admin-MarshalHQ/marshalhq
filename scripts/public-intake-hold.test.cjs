@@ -27,7 +27,7 @@ test("public intake stops before reading fields, accessing storage or sending ma
   process.env.NODE_ENV = "production";
   assert.equal(intakeHeld(), true);
   const { submitWaitlistEntryAction } = require("../app/actions/waitlist.ts");
-  const { signupAction } = require("../app/actions/auth.ts");
+  const { signupAction } = require("../app/actions/public-registration.ts");
   const unreadable = { get() { throw new Error("Closed intake read submitted fields"); } };
   assert.deepEqual(await submitWaitlistEntryAction(null, unreadable), { error: "New waitlist entries are paused." });
   assert.deepEqual(await signupAction(null, unreadable), { error: "New registrations are paused." });

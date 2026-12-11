@@ -8,6 +8,8 @@ const limits = {
   founderIssue: [10, 6, 100],
   founderVerify: [30, 15, 200],
   pilotJoin: [12, 3, 80],
+  betaIssue: [12, 3, 80],
+  betaVerify: [30, 10, 200],
   reset: [12, 3, 150],
   support: [15, 5, 100],
   waitlist: [30, 4, 200],

@@ -5,7 +5,7 @@ import { prisma } from "@/lib/db";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { requireAgreedRole, requireRole, requireFounder } from "@/lib/access";
-import { ShiftDraftSchema } from "@/lib/zod";
+import { parseShiftInput } from "@/lib/zod";
 import {
   beforeCall,
   hasShiftEnded,
@@ -34,24 +34,6 @@ export type ShiftActionState = {
   error?: string;
   fieldErrors?: Partial<Record<string, string>>;
 } | null;
-
-function parseShiftInput(fd: FormData) {
-  return ShiftDraftSchema.safeParse({
-    productionName: fd.get("productionName"),
-    location: fd.get("location"),
-    startDate: fd.get("startDate"),
-    endDate: fd.get("endDate"),
-    dailyStartTime: fd.get("dailyStartTime"),
-    dailyEndTime: fd.get("dailyEndTime"),
-    marshalsNeeded: fd.get("marshalsNeeded"),
-    rate: fd.get("rate"),
-    rateUnit: fd.get("rateUnit"),
-    duties: fd.get("duties"),
-    engagementTerms: fd.get("engagementTerms") ?? "",
-    parkingTravel: fd.get("parkingTravel") ?? "",
-    experienceNotes: fd.get("experienceNotes") ?? "",
-  });
-}
 
 export async function saveDraftShiftAction(
   _prev: ShiftActionState,

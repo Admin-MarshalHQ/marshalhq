@@ -75,6 +75,9 @@ async function startApp(open, covered = true, failBooking = false) {
     env: {
       ...env,
       ...(compiled && { RESEND_API_KEY: 'setru-qa-local', SETRU_QA_WAITLIST: '1', SETRU_QA_OUTAGE: failBooking ? '1' : '0' }),
+      SETRU_PUBLIC_REGISTRATION: compiled && open ? '1' : '0',
+      SETRU_PUBLIC_COVER_UNTIL: covered ? env.SETRU_PRIVATE_PILOT_COVER_UNTIL : '2020-01-01T00:00:00Z',
+      SETRU_PUBLIC_DOCUMENTS: JSON.stringify({ terms: 'Synthetic public terms', notice: 'Synthetic public notice' }),
       SETRU_PRIVATE_PILOT_ADMISSION: open ? '1' : '0',
       SETRU_PRIVATE_PILOT_COVER_UNTIL: covered ? env.SETRU_PRIVATE_PILOT_COVER_UNTIL : '2020-01-01T00:00:00Z',
     },
@@ -134,7 +137,16 @@ try {
   const setupDatabase = name => {
     env.DATABASE_URL = `${connection}/${name}`;
     env.POSTGRES_URL = env.DATABASE_URL;
-    checked(process.execPath, ['./node_modules/prisma/build/index.js', 'db', 'push', '--skip-generate']);
+    // Prove the reviewed, additive SQL works against the preceding schema.
+    // The freshly created databases are disposable and restricted to loopback.
+    const baseline = join(runtime, 'baseline.prisma');
+    const schema = readFileSync('prisma/schema.prisma', 'utf8');
+    assert(schema.includes('model BetaSignupCode {'));
+    writeFileSync(baseline, schema.replace(/model (BetaSignupCode|BetaRegistration|BetaDecision) \{[^}]*\}/g, '').replace(/betaRegistration\s+BetaRegistration\?/, ''));
+    const prisma = (...args) => checked(process.execPath, ['./node_modules/prisma/build/index.js', ...args]);
+    prisma('db', 'push', '--schema', baseline, '--skip-generate');
+    prisma('db', 'execute', '--schema', 'prisma/schema.prisma', '--file', 'prisma/public-registration.sql');
+    prisma('migrate', 'diff', '--from-schema-datasource', 'prisma/schema.prisma', '--to-schema-datamodel', 'prisma/schema.prisma', '--exit-code');
     const security = readFileSync('prisma/pilot-security.sql', 'utf8');
     const supplemental = security.slice(security.indexOf('CREATE FUNCTION public.setru_disable_sessions'), security.lastIndexOf('COMMIT;'));
     assert(supplemental.startsWith('CREATE FUNCTION'), 'Pilot security SQL is missing the disable-session trigger');
@@ -168,7 +180,7 @@ try {
     const tests = [
       'booking-integrity.test.cjs', 'booking-wrap-cancellation.test.cjs', 'email-verification.test.cjs',
       'functional-bug-log.test.cjs', 'pilot-security.test.cjs', 'private-pilot-admission.test.cjs',
-      'privacy-review.test.cjs', 'public-intake-hold.test.cjs', 'vacancy-release.test.cjs', 'shift-mail-retry.test.cjs',
+      'privacy-review.test.cjs', 'public-intake-hold.test.cjs', 'public-registration.test.cjs', 'vacancy-release.test.cjs', 'shift-mail-retry.test.cjs',
       'workspace_regression_tests.ts', 'auth_email_tests.ts', 'demo-regression.test.ts',
     ].map(file => `scripts/${file}`);
     checked(process.execPath, ['--import', 'tsx', '--test', '--test-concurrency=1', ...tests], { stdio: 'inherit' });

@@ -2,105 +2,83 @@
 
 import { useState } from "react";
 import { useFormState, useFormStatus } from "react-dom";
-import { signupAction } from "@/app/actions/auth";
-import { Alert, Button, Field } from "@/components/ui";
+import { requestPublicCode, signupAction } from "@/app/actions/public-registration";
+import { Alert, Button, Field, Kicker } from "@/components/ui";
 
-function Submit({ role }: { role: "MANAGER" | "MARSHAL" | null }) {
+type Role = "MANAGER" | "MARSHAL";
+type Props = {
+  initialRole: Role | null;
+  docs: { terms: string; notice: string; termsVersion: string; noticeVersion: string };
+};
+
+function Submit({ label }: { label: string }) {
   const { pending } = useFormStatus();
-  return (
-    <Button type="submit" disabled={pending || !role} className="w-full">
-      {pending
-        ? "Creating account\u2026"
-        : role === "MANAGER"
-          ? "Create manager account"
-          : role === "MARSHAL"
-            ? "Create marshal account"
-            : "Choose a role to continue"}
-    </Button>
-  );
+  return <Button type="submit" disabled={pending} className="w-full">{pending ? "Please wait…" : label}</Button>;
 }
 
-export default function SignupForm({ initialRole }: { initialRole: "MANAGER" | "MARSHAL" | null }) {
-  const [state, action] = useFormState(signupAction, null);
-  const [role, setRole] = useState<"MANAGER" | "MARSHAL" | null>(initialRole);
+function Documents({ docs }: Pick<Props, "docs">) {
+  return <div className="space-y-2 border-y border-line py-3 text-sm">
+    <details><summary className="cursor-pointer font-semibold">Beta terms</summary>
+      <p className="mt-3 whitespace-pre-line break-words">{docs.terms}</p>
+    </details>
+    <details><summary className="cursor-pointer font-semibold">Privacy notice</summary>
+      <p className="mt-3 whitespace-pre-line break-words">{docs.notice}</p>
+    </details>
+  </div>;
+}
 
-  return (
-    <form action={action} className="space-y-5">
-      {state?.error && <Alert tone="danger">{state.error}</Alert>}
+export default function SignupForm({ docs, initialRole }: Props) {
+  const [key, reset] = useState(0);
+  return <Steps key={key} docs={docs} initialRole={initialRole} restart={() => reset(key + 1)} />;
+}
 
-      <fieldset className="min-w-0">
-        <legend className="mb-2 text-sm font-semibold text-ink">I’m signing up as a</legend>
-        <div className="grid gap-3 sm:grid-cols-2">
-          <label
-            className={`cursor-pointer rounded-md border p-3 has-[:focus-visible]:outline has-[:focus-visible]:outline-[3px] has-[:focus-visible]:outline-offset-[3px] has-[:focus-visible]:outline-ink ${
-              role === "MANAGER"
-                ? "border-coral-action bg-coral-soft ring-1 ring-coral-action"
-                : "border-line-control bg-white hover:bg-surface-subtle"
-            }`}
-          >
-            <input
-              type="radio"
-              name="role"
-              value="MANAGER" checked={role === "MANAGER"}
-              className="mr-2 size-4"
-              onChange={() => setRole("MANAGER")}
-              required
-            />
-            <span className="text-sm font-semibold">Production manager</span>
-            <p className="mt-1 text-xs text-ink-muted">
-              Post shifts and hire marshals.
-            </p>
+function Steps({ docs, initialRole, restart }: Props & { restart: () => void }) {
+  const [state, request] = useFormState(requestPublicCode, null);
+  const [result, register] = useFormState(signupAction, null);
+  const [role, setRole] = useState(initialRole);
+  if (!state || "error" in state) return (
+    <form action={request} className="space-y-4">
+      <Kicker>1 of 2 · Your role</Kicker>
+      <fieldset className="min-w-0 space-y-2">
+        <legend className="sr-only">Choose your role</legend>
+        {(["MANAGER", "MARSHAL"] as const).map(value => (
+          <label key={value} className={`flex cursor-pointer items-center gap-3 rounded-lg border p-3 ${role === value ? "border-coral-action bg-coral-soft" : "border-line-control"}`}>
+            <input type="radio" name="role" required value={value} checked={role === value} onChange={() => setRole(value)} className="size-4 shrink-0" />
+            <span className="text-sm font-semibold">{value === "MANAGER" ? "Location manager" : "Location marshal"}
+              <span className="block text-xs font-normal text-ink-muted">{value === "MANAGER" ? "I hire marshals for a production." : "I work on location."}</span>
+            </span>
           </label>
-          <label
-            className={`cursor-pointer rounded-md border p-3 has-[:focus-visible]:outline has-[:focus-visible]:outline-[3px] has-[:focus-visible]:outline-offset-[3px] has-[:focus-visible]:outline-ink ${
-              role === "MARSHAL"
-                ? "border-coral-action bg-coral-soft ring-1 ring-coral-action"
-                : "border-line-control bg-white hover:bg-surface-subtle"
-            }`}
-          >
-            <input
-              type="radio"
-              name="role"
-              value="MARSHAL" checked={role === "MARSHAL"}
-              className="mr-2 size-4"
-              onChange={() => setRole("MARSHAL")}
-              required
-            />
-            <span className="text-sm font-semibold">Location marshal</span>
-            <p className="mt-1 text-xs text-ink-muted">
-              Browse shifts and apply for work.
-            </p>
-          </label>
-        </div>
+        ))}
       </fieldset>
+      <Field label="Email address"><input name="email" type="email" maxLength={254} autoComplete="email" required /></Field>
+      <p className="text-sm text-ink-muted">We’ll use your email to check your address and send a one-time code. Joining the waitlist is separate.</p>
+      <Documents docs={docs} />
+      {state && <div role="alert"><Alert tone="danger">{state.error}</Alert></div>}
+      <Submit label="Email me a code" />
+    </form>
+  );
 
-      {role === "MANAGER" && (
-        <div className="grid gap-4 sm:grid-cols-2">
-          <Field label="Company or production house">
-            <input type="text" name="companyName" required />
-          </Field>
-          <Field label="Your name">
-            <input type="text" name="displayName" required />
-          </Field>
-        </div>
-      )}
-
-      <Field label="Email">
-        <input type="email" name="email" required autoComplete="email" />
-      </Field>
-      <Field label="Password" hint="At least 8 characters">
-        <input
-          type="password"
-          name="password"
-          required
-          minLength={8}
-          autoComplete="new-password"
-        />
-      </Field>
-      <p className="text-sm text-ink-muted">
-        Read the <a className="underline" href="/terms">terms of use</a>, <a className="underline" href="/rules">platform rules</a> and <a className="underline" href="/privacy">privacy notice</a> before creating an account.
-      </p>
-      <Submit role={role} />
+  const account = state.request;
+  return (
+    <form action={register} className="space-y-4">
+      <Kicker>2 of 2 · Location {account.role.toLowerCase()}</Kicker>
+      <div role="status" className="text-sm text-ink-muted">Check this inbox for an eight-digit code. <strong className="my-1 block break-all text-ink">{account.email}</strong>Use the code within ten minutes and before registration closes. Already registered? Log in instead.</div>
+      <button className="text-sm font-semibold underline" type="button" onClick={restart}>Change details or request another code</button>
+      <input type="hidden" name="email" value={account.email} />
+      <input type="hidden" name="role" value={account.role} />
+      <input type="hidden" name="termsVersion" value={docs.termsVersion} />
+      <input type="hidden" name="noticeVersion" value={docs.noticeVersion} />
+      <Field label="Email code"><input autoComplete="one-time-code" name="code" inputMode="numeric" pattern="[0-9]{8}" maxLength={8} required /></Field>
+      {account.role === "MANAGER" && <>
+        <Field label="Your name"><input name="displayName" autoComplete="name" maxLength={120} required /></Field>
+        <Field label="Hiring organisation"><input name="companyName" autoComplete="organization" maxLength={120} required /></Field>
+      </>}
+      <Field label="Password" hint="At least 8 characters"><input type="password" name="password" autoComplete="new-password" minLength={8} maxLength={72} required /></Field>
+      <Documents docs={docs} />
+      <label className="flex items-start gap-2 text-sm"><input type="checkbox" name="agreeTerms" value="yes" className="mt-0.5 size-4" required />I agree to the beta terms.</label>
+      <label className="flex items-start gap-2 text-sm"><input type="checkbox" name="receiveNotice" value="yes" className="mt-0.5 size-4" required />I’ve received the privacy notice.</label>
+      {result?.error && <div role="alert"><Alert tone="danger">{result.error}</Alert></div>}
+      <Submit label="Create account" />
     </form>
   );
 }

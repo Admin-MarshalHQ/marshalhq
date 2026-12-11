@@ -18,6 +18,7 @@ export async function VacancyReleaseForm({
     prisma.user.findMany({
       where: {
         email: { in: invitedMarshalAddresses() },
+        betaRegistration: null,
         role: "MARSHAL",
         disabledAt: null,
         emailVerifiedAt: { not: null },

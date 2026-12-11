@@ -1,3 +1,4 @@
+import { registrationWindow } from "@/lib/beta-registration";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Card, PageHeader } from "@/components/ui";
@@ -16,7 +17,7 @@ export default function LoginPage({
   return (
     <div className="mx-auto max-w-md">
       <PageHeader
-        kicker="Setru · private pilot"
+        kicker="Setru"
         title="Log in"
       />
       <Card>
@@ -32,7 +33,7 @@ export default function LoginPage({
         </Link>
       </p>
       <p className="mt-4 text-center text-sm text-ink-muted">
-        Looking for access?{" "}
+        {registrationWindow() && <><Link href="/signup" className="underline">Create your account</Link> · </>}
         <Link href="/waitlist" className="text-accent underline">
           Join the waitlist
         </Link>

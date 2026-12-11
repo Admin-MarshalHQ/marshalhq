@@ -39,7 +39,9 @@ export default function ShiftForm({
   action,
   shift,
   submitLabel,
+  betaDraft = false,
 }: {
+  betaDraft?: boolean;
   action: Action;
   shift?: Pick<
     Shift,
@@ -78,7 +80,7 @@ export default function ShiftForm({
 
       <FormSection
         title="Production"
-        description="Shown to marshals browsing open shifts. Leave contact details out — contact is shared only after you accept an applicant."
+        description={betaDraft ? "Private until cleared for publication. Leave out contact details." : "Shown to marshals browsing open shifts. Leave contact details out — contact is shared only after you accept an applicant."}
       >
         <Field
           label="Production or project name"
@@ -159,6 +161,7 @@ export default function ShiftForm({
             <input
               type="number"
               name="marshalsNeeded"
+              max={betaDraft ? 3 : undefined}
               min={1}
               step={1}
               required
@@ -191,7 +194,7 @@ export default function ShiftForm({
 
       <FormSection title="Engagement terms" description="Required before a vacancy can be advertised. These terms are shown to marshals.">
         <Field label="Hirer, pay, safety and cancellation" hint="Give the contracting hirer and type of engagement, hours covered, breaks, overtime, expenses, when and how pay is made, notice or cancellation terms, who supervises, safety risks and precautions. Record any required training or equipment. Keep personal contact details out." error={state?.fieldErrors?.engagementTerms}>
-          <textarea name="engagementTerms" maxLength={3000} rows={7} defaultValue={shift?.engagementTerms ?? ""} />
+          <textarea name="engagementTerms" required={betaDraft} maxLength={3000} rows={7} defaultValue={shift?.engagementTerms ?? ""} />
         </Field>
       </FormSection>
 

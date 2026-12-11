@@ -28,6 +28,7 @@ export async function recordVacancyRelease(
             select: {
               role: true,
               email: true,
+              betaRegistration: { select: { userId: true } },
               disabledAt: true,
               emailVerifiedAt: true,
             },
@@ -83,6 +84,7 @@ export async function recordVacancyRelease(
         shift.paused ||
         !["DRAFT", "OPEN", "FILLED"].includes(shift.status) ||
         shift.marshalsNeeded > 3 ||
+        shift.manager.betaRegistration ||
         invitedRole(shift.manager.email) !== "MANAGER" ||
         shift.manager.disabledAt ||
         !shift.manager.emailVerifiedAt ||
@@ -92,6 +94,7 @@ export async function recordVacancyRelease(
       const people = await tx.user.findMany({
         where: {
           email: { in: invitedMarshalAddresses() },
+          betaRegistration: null,
           role: "MARSHAL",
           disabledAt: null,
           emailVerifiedAt: { not: null },

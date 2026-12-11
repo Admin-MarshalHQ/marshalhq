@@ -1,4 +1,5 @@
-// Account registration stays closed on every deployed build.
+// Legacy fixture intake is never available on deployed builds.
+// Public registration uses a separate gate in beta-registration.ts.
 export function intakeHeld() {
   return process.env.SETRU_FIXTURE_INTAKE !== "1" || process.env.NODE_ENV === "production" || Boolean(process.env.VERCEL_ENV);
 }
