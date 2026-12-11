@@ -38,7 +38,7 @@ test("private admissions require the invited inbox, current role and affirmative
   assert.match((await requestJoinCode(null,unreadable)).message,/paused/);
   const facts={businessAddress:"Synthetic only",contactEmail:"support@example.invalid",providersAndTransfers:"Synthetic service details",retention:"Synthetic retention"};
   process.env.SETRU_PILOT_DISCLOSURES=JSON.stringify(facts);
-  for (const end of ["", "invalid", new Date(Date.now()-60000).toISOString()]) {
+  for (const end of ["", "invalid", "2099-02-30T00:00:00Z", new Date(Date.now()-60000).toISOString()]) {
     process.env.SETRU_PRIVATE_PILOT_COVER_UNTIL=end;
     assert.match((await requestJoinCode(null,unreadable)).message,/paused/);
     assert.match((await registerPilotAccount(null,unreadable)).message,/paused/);
@@ -48,9 +48,12 @@ test("private admissions require the invited inbox, current role and affirmative
   const versions={termsVersion:docs.termsVersion,noticeVersion:docs.noticeVersion,agreeTerms:"yes",receiveNotice:"yes"};
   const result=await requestJoinCode(null,form({email:generic}));
   assert.equal(sent.length,0);assert.equal(await db.pilotJoinCode.count({where:{email:generic}}),0);
+  const cutoff=new Date(Date.now()+15*60000);
+  process.env.SETRU_PRIVATE_PILOT_COVER_UNTIL=cutoff.toISOString();
   assert.deepEqual(await requestJoinCode(null,form({email})),result);
   const code=sent[0].text.match(/[a-f0-9]{32}/)[0];
   assert.equal((await db.pilotJoinCode.findUniqueOrThrow({where:{tokenHash:digest(code)}})).role,"MARSHAL");
+  assert.equal(+(await db.pilotJoinCode.findUniqueOrThrow({where:{tokenHash:digest(code)}})).expiresAt,+cutoff);
   const fields={email,code,password:"test-password",role:"MARSHAL",...versions};
   for(const variant of [{email:generic},{code:"a".repeat(32)},{role:"MANAGER",displayName:"Test",companyName:"Test"},
     {termsVersion:"outdated"},{agreeTerms:""},{receiveNotice:""}]){

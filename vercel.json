@@ -1,4 +1,9 @@
 {
   "framework": "nextjs",
-  "crons": [{ "path": "/api/cron/mail", "schedule": "0 7 * * *" }]
+  "crons": [{ "path": "/api/cron/mail", "schedule": "0 7 * * *" }],
+  "functions": {
+    "app/api/queues/shift-mail/route.ts": {
+      "experimentalTriggers": [{ "type": "queue/v2beta", "topic": "setru-shift-mail" }]
+    }
+  }
 }

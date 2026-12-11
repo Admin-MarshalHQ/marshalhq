@@ -70,6 +70,11 @@ export default async function BookingPage({
     },
   });
   const contacts = await bookedMarshalContacts(user.id, shift, accepted);
+  const pendingAcceptances = await prisma.mailDelivery.findMany({
+    where: { shiftId: shift.id, sentAt: null, notification: { kind: "APPLICATION_ACCEPTED" } },
+    select: { notification: { select: { link: true } } },
+  });
+  const pendingLinks = new Set(pendingAcceptances.map(job => job.notification?.link));
   const contactByMarshal = new Map(contacts.map(contact => [contact.id, contact]));
   if (accepted.length === 0) notFound();
 
@@ -122,6 +127,9 @@ export default async function BookingPage({
                 { label: "Phone", value: contact.phone ? <a className="underline" href={`tel:${contact.phone}`}>{formatPhone(contact.phone)}</a> : "No phone number provided" },
               ]}
             >
+              {!isCompleted && !app.releasedFrom && pendingLinks.has(`/marshal/applications/${app.id}`) && (
+                <p className="mt-3 font-semibold text-warn">Booking email pending for this marshal. Confirm the call directly.</p>
+              )}
               <RunAttendance attendance={app.attendance} days={app.attendanceDays} releasedFrom={app.releasedFrom} />
               {p?.training && (
                 <div className="mt-3">
