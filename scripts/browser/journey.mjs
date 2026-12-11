@@ -163,6 +163,12 @@ export async function rehearse({ browser, base, expires, db, mail, restartPaused
     assert.equal(await db.waitlistEntry.count({ where: { email } }), 0);
     assert.equal(await db.user.count({ where: { email } }), 0);
     assert.equal(mail.all().filter(m => m.to === email).length, 1);
+    await request('/waitlist', 'retry@example.invalid', 'Marshal');
+    await shown(visitor, 'We retry temporary email failures');
+    assert.equal(mail.attempts().find(m => m.to === 'retry@example.invalid').status, 503);
+    await go(visitor, '/founder/waitlist?filter=pending');
+    await at(visitor, '/login/founder');
+    await absent(main(visitor), 'retry@example.invalid');
     section('Public waitlist · both forms, duplicate, invalid link, explicit confirmation, withdrawal and suppression without account');
   }
   await go(visitor, '/pilot/join');
@@ -221,6 +227,34 @@ export async function rehearse({ browser, base, expires, db, mail, restartPaused
   await button(founder, 'Log in').click();
   await at(founder, '/founder/shifts');
   section('Role-bound, one-use admission, retained copy, password reset and session invalidation');
+
+  if (mail.compiled) {
+    const email = 'retry@example.invalid';
+    await go(founder, '/founder');
+    await founder.getByRole('link', { name: /Confirmed waitlist.*1 pending email/ }).click();
+    await shown(founder, email);
+    await absent(main(founder), 'withdrawn:');
+    await button(founder, 'Retry confirmation').click();
+    await shown(founder, 'No pending emails.');
+    const attempts = mail.attempts().filter(m => m.to === email);
+    assert.deepEqual(attempts.map(m => m.status), [503, 200]);
+    assert(attempts[0].key && attempts[0].key === attempts[1].key);
+    await founder.getByRole('link', {name: 'Awaiting confirmation (1)', exact: true}).click();
+    await shown(founder, 'Provider accepted');
+    assert.equal(await button(founder, 'Retry confirmation').count(), 0);
+    const fragment = new URL(attempts[1].body.split('\n').find(line => line.startsWith('https://setru.co.uk/waitlist/manage#'))).hash;
+    await go(visitor, '/waitlist/manage' + fragment);
+    await button(visitor, 'Confirm my place').click();
+    await shown(visitor, 'You’re on the waitlist');
+    await go(founder, '/founder/waitlist?filter=confirmed');
+    await shown(founder, email);
+    await button(visitor, 'Leave the waitlist').click();
+    await shown(visitor, 'You’ve left the waitlist');
+    await founder.reload();
+    await shown(founder, 'No entries in this view.');
+    assert.equal(await db.user.count({ where: {email} }), 0);
+    section('Founder waitlist · failed confirmation, protected retry, provider acceptance, opt-in and withdrawal');
+  }
 
   const showShift = (page, id) => go(page, `/manager/shifts/${id}`);
   const booking = (page, id) => go(page, `/manager/shifts/${id}/booking`);

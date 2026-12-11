@@ -2,6 +2,8 @@ import { createHmac, timingSafeEqual } from "node:crypto";
 
 // PostgreSQL owns delivery state. The queue carries only a signed wake-up,
 // never a recipient, vacancy, booking, message body or contact detail.
+// The existing topic also carries confirmation retries. Keep the deployed
+// topic name and payload stable across releases.
 export const shiftMailTopic = "setru-shift-mail";
 const lifetime = 7200;
 
@@ -40,7 +42,7 @@ export async function scheduleShiftRetry(id: string, retryAt: Date) {
   } catch {
     // The original change is committed. Manual retry and the daily sweep
     // still work even when publication of the faster wake-up fails.
-    console.error("[mail] Shift retry could not be scheduled. Check pending shift emails.");
+    console.error("[mail] Retry could not be scheduled. Check pending emails.");
   } finally {
     clearTimeout(timeout);
   }

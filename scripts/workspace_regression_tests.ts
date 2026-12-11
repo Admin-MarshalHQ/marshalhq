@@ -171,6 +171,7 @@ test("waitlist submissions send matching HTML and plain text after storage with 
   process.env.SUPPORT_NOTIFY_EMAIL = "founder@example.com";
 
   let storedRole: string | undefined;
+  let lease: string | null = null;
   const savedPrisma = globalThis.__prisma;
   t.after(() => { globalThis.__prisma = savedPrisma; });
   globalThis.__prisma = {
@@ -179,8 +180,12 @@ test("waitlist submissions send matching HTML and plain text after storage with 
     requestBudget: { deleteMany: async () => ({ count: 0 }) },
     mailDelivery: {
       create: async () => ({ id: "test-delivery" }),
-      updateMany: async () => ({ count: 1 }),
-      findUniqueOrThrow: async () => ({ attempts: 1, notification: null, waitlist: {
+      updateMany: async ({ data }: { data: { lease: string | null } }) => {
+        lease = data.lease;
+        return { count: 1 };
+      },
+      findUnique: async () => ({ lease, attempts: 1, notification: null, waitlist: {
+        id: "cm00000000000000000000000", source: "waitlist:one-role-update:v2", consentToContact: false,
         role: storedRole, email: storedRole!.toLowerCase() + "@example.com",
       } }),
     },
@@ -224,6 +229,7 @@ test("waitlist submissions send matching HTML and plain text after storage with 
     assert.match(visitor.html, new RegExp(`Role submitted:</strong> ${label}`));
     assert.match(visitor.html, /<meta name="viewport"/);
     for (const content of [visitor.text, visitor.html]) {
+      assert.match(content, /https:\/\/setru\.co\.uk\/waitlist\/manage#cm0+\.[a-zA-Z0-9_-]{43}/);
       assert.match(content, /isn’t an account or an invitation/);
       assert.match(content, /private beta places open for your role/);
       assert.match(content, /https:\/\/setru\.co\.uk\/support/);
