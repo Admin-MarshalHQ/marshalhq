@@ -70,6 +70,7 @@ struct ShiftDetail: View {
         } else if session.board.isOpen(shift, now: now) {
             Button("Apply for this shift", systemImage: "paperplane") { confirmApplication = true }
                 .buttonStyle(PrimaryButton())
+                .accessibilityIdentifier("apply")
         } else {
             Badge(text: "Recruitment ended")
         }
@@ -96,6 +97,7 @@ struct ShiftDetail: View {
                     Image(systemName: "chevron.right").foregroundStyle(.secondary)
                 }.panel()
             }.buttonStyle(.plain)
+            .accessibilityIdentifier("applicant." + item.marshal.rawValue)
         }
     }
 }
@@ -137,6 +139,7 @@ struct ApplicantDetail: View {
                             if session.board.isOpen(shift, now: time.date) {
                                 Button("Accept and book", systemImage: "checkmark") { decision = true }
                                     .buttonStyle(PrimaryButton())
+                                    .accessibilityIdentifier("accept")
                             } else { Text("All places are booked. This application is in reserve.") }
                             Button("Decline application", role: .destructive) { decision = false }
                                 .frame(maxWidth: .infinity, minHeight: 44)

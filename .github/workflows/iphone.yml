@@ -7,7 +7,7 @@ permissions:
   contents: read
 concurrency:
   group: iphone-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: false
 jobs:
   ios:
     runs-on: macos-26
@@ -21,4 +21,12 @@ jobs:
           persist-credentials: false
       - run: xcodebuild -version && swift test
       - name: Build and launch on an iPhone simulator
-        run: bash simulator.sh
+        run: bash simulator.sh --test
+      - name: Keep the synthetic dashboard screenshot
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: Setru-iPhone-dashboard
+          path: ${{ runner.temp }}/Setru/dashboard.png
+          if-no-files-found: ignore
+          retention-days: 7

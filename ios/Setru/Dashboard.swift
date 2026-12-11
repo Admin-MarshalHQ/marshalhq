@@ -29,6 +29,7 @@ struct Dashboard: View {
                        (session.manager ? "\(session.board.booked(shift.id))/\(shift.capacity) booked" : "\(shift.calls.count) " + (shift.calls.count == 1 ? "call" : "calls")))
             }
             .buttonStyle(.plain)
+            .accessibilityIdentifier("hero." + shift.id)
         }
         if session.manager {
             Button("Post a sample shift", systemImage: "plus", action: post)
@@ -36,6 +37,7 @@ struct Dashboard: View {
         } else {
             Button("Find shifts", systemImage: "magnifyingglass") { session.tab = 1 }
                 .buttonStyle(PrimaryButton())
+                .accessibilityIdentifier("findShifts")
         }
         let others = upcoming.filter { $0.id != next?.id }
         if !others.isEmpty {
@@ -92,6 +94,7 @@ struct ShiftLink: View {
             .panel()
         }
         .buttonStyle(.plain)
+        .accessibilityIdentifier("shift." + shift.id)
     }
 }
 

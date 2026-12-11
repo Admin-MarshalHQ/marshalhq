@@ -138,6 +138,7 @@ struct Workspace: View {
                         }
                     }
                     .accessibilityHint("Switch between the two sample roles or reset the demo")
+                    .accessibilityIdentifier("demoMenu")
                 }
             }
         }
