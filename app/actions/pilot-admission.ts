@@ -1,5 +1,6 @@
 "use server";
 
+import { staffedUntil } from "@/lib/pilot-cover";
 import { randomBytes } from "node:crypto";
 import bcrypt from "bcryptjs";
 import { Prisma } from "@prisma/client";
@@ -32,10 +33,13 @@ export async function requestJoinCode(_state: JoinState, form: FormData): Promis
   const raw = randomBytes(16).toString("hex");
   const tokenHash = digest(raw);
   const now = new Date();
+  const end = staffedUntil(now);
+  if (!end) return paused;
+  const expiresAt = new Date(Math.min(+end, +now + 30 * 60_000));
   await prisma.pilotJoinCode.deleteMany({ where: { expiresAt: { lte: now } } });
-  await prisma.pilotJoinCode.create({ data: { email, role, tokenHash, expiresAt: new Date(+now + 30 * 60_000) } });
+  await prisma.pilotJoinCode.create({ data: { email, role, tokenHash, expiresAt } });
   const delivery = await sendEmail({ to: email, subject: "Your private Setru registration code",
-    body: `Use this code to create your invited ${role.toLowerCase()} account at https://setru.co.uk/pilot/join within 30 minutes:\n\n${raw}\n\nOnly enter it on Setru. If you did not request a code, leave it unused.` });
+    body: `Use this code to create your invited ${role.toLowerCase()} account at https://setru.co.uk/pilot/join before ${expiresAt.toISOString().slice(0, 19).replace("T", " ")} UTC.\n\n${raw}\n\nOnly enter it on Setru. If you did not request a code, leave it unused.` });
   if (!delivery.ok) await prisma.pilotJoinCode.deleteMany({ where: { tokenHash } });
   return requestReceived;
 }
@@ -63,6 +67,7 @@ export async function registerPilotAccount(_state: JoinState, form: FormData): P
   try {
     const created = await prisma.$transaction(async tx => {
       const now = new Date();
+      if (!staffedUntil(now)) return false;
       const used = await tx.pilotJoinCode.deleteMany({ where: { tokenHash, email, role, expiresAt: { gt: now } } });
       if (!used.count) return false;
       const createdUser = await tx.user.create({ data: { email, passwordHash, role, emailVerifiedAt: now,

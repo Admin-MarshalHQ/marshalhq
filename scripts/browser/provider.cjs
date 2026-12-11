@@ -1,0 +1,26 @@
+// Preloaded ONLY in the isolated next start subprocess. No application
+// imports or production feature flags. Reject every non-local fetch except
+// for the intercepted synthetic mail request.
+const assert = require("node:assert/strict");
+assert.equal(new URL(process.env.DATABASE_URL).hostname, "127.0.0.1");
+assert.equal(new URL(process.env.DATABASE_URL).pathname, "/setru_browser");
+assert.equal(new URL(process.env.APP_BASE_URL).hostname, "localhost");
+assert.equal(process.env.RESEND_API_KEY, "setru-qa-local");
+const localFetch = globalThis.fetch;
+let outage = true;
+globalThis.fetch = async (input, init) => {
+  const request = new Request(input, init);
+  const target = new URL(request.url);
+  if (["localhost", "127.0.0.1", "[::1]"].includes(target.hostname)) return localFetch(request);
+  assert.equal(target.href, "https://api.resend.com/emails");
+  assert.equal(request.method, "POST");
+  assert.equal(request.headers.get("authorization"), "Bearer setru-qa-local");
+  const { to, subject, text } = await request.json();
+  assert.match(to, /^[a-z]+@example\.invalid$/);
+  const reject = outage && to === "alex@example.invalid" && subject === "You’re booked: QA Future Day";
+  if (reject) outage = false;
+  const event = { to, subject, body: text, key: request.headers.get("idempotency-key"), status: reject ? 503 : 200 };
+  // Parent captures the pipe in memory. No codes or links go to the test log.
+  process.stdout.write("[setru-qa-mail]" + JSON.stringify(event) + "\n");
+  return Response.json({}, { status: event.status });
+};

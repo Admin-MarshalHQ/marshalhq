@@ -17,6 +17,7 @@ for (const file of ['.env', '.env.local', '.env.development', '.env.development.
   assert(!existsSync(file), `${file} is present. Run the rehearsal in a clean worktree without dotenv files.`);
 }
 assert(process.getuid?.() !== 0, 'Run as a non-root user on macOS or Linux.');
+const compiled = process.argv.includes('--production');
 const pg = name => process.env.SETRU_QA_PG_BIN ? join(process.env.SETRU_QA_PG_BIN, name) : name;
 const runtime = mkdtempSync(join(tmpdir(), 'setru-browser-'));
 const cluster = join(runtime, 'pg');
@@ -66,11 +67,17 @@ async function stopApp() {
   }
   app = undefined;
 }
-async function startApp(open) {
+async function startApp(open, covered = true) {
   await stopApp();
   const next = './node_modules/next/dist/bin/next';
-  app = spawn(process.execPath, [next, 'dev', '--hostname', '127.0.0.1', '--port', new URL(env.APP_BASE_URL).port], {
-    env: { ...env, SETRU_PRIVATE_PILOT_ADMISSION: open ? '1' : '0' },
+  const launch = compiled ? ['--require', './scripts/browser/provider.cjs', next, 'start'] : [next, 'dev'];
+  app = spawn(process.execPath, [...launch, '--hostname', '127.0.0.1', '--port', new URL(env.APP_BASE_URL).port], {
+    env: {
+      ...env,
+      ...(compiled && { RESEND_API_KEY: 'setru-qa-local' }),
+      SETRU_PRIVATE_PILOT_ADMISSION: open ? '1' : '0',
+      SETRU_PRIVATE_PILOT_COVER_UNTIL: covered ? env.SETRU_PRIVATE_PILOT_COVER_UNTIL : '2020-01-01T00:00:00Z',
+    },
     detached: true,
     stdio: ['ignore', 'pipe', 'pipe'],
   });
@@ -81,7 +88,12 @@ async function startApp(open) {
   }, 'Local Setru failed to start', 60000);
 }
 const mail = {
+  compiled,
+  attempts() {
+    return [...output.matchAll(/\[setru-qa-mail\]([^\n]+)\n/g)].map(match => JSON.parse(match[1]));
+  },
   all() {
+    if (compiled) return this.attempts().filter(message => message.status === 200);
     return [...output.matchAll(/\[mail:dev\] to=(\S+) subject="([^"\n]+)"\n([\s\S]*?)(?=\n(?:\[mail:|\s*(?:POST|GET|✓|○|⚠)\s)|$)/g)]
       .map(([, to, subject, body]) => ({ to, subject, body }));
   },
@@ -132,6 +144,7 @@ try {
   db = new PrismaClient({ datasourceUrl: env.DATABASE_URL });
   await db.user.create({ data: { email: people.founder.email, passwordHash: 'passcode-only', role: 'UNSET' } });
   checked(process.execPath, ['scripts/write-version.mjs']);
+  if (compiled) checked(process.execPath, ['./node_modules/next/dist/bin/next', 'build'], { stdio: 'inherit' });
   // Playwright routing checks the initial request. A deny proxy also prevents
   // Chromium from following a redirect to an external host.
   rejectProxy = createServer(socket => socket.destroy()).listen(0, '127.0.0.1');
@@ -146,7 +159,7 @@ try {
   });
   console.log(`Isolated browser rehearsal · ${checked('git', ['rev-parse', '--short', 'HEAD']).trim()} · Chromium ${browser.version()}`);
   await startApp(true);
-  await rehearse({ browser, base, expires, db, mail, restartPaused: () => startApp(false) });
+  await rehearse({ browser, base, expires, db, mail, restartPaused: () => startApp(false), changeCover: covered => startApp(true, covered) });
   browserCompleted = true;
   console.log('PASS · isolated mobile browser rehearsal');
   await stopApp();
@@ -161,7 +174,7 @@ try {
     checked(process.execPath, ['--import', 'tsx', '--test', '--test-concurrency=1', ...tests], { stdio: 'inherit' });
     checked(process.execPath, ['--import', 'tsx', 'scripts/audit_remediation_tests.ts'], { stdio: 'inherit' });
     checked(process.execPath, ['scripts/write-version.mjs'], { stdio: 'inherit' });
-    checked(process.execPath, ['./node_modules/next/dist/bin/next', 'build'], { stdio: 'inherit' });
+    if (!compiled) checked(process.execPath, ['./node_modules/next/dist/bin/next', 'build'], { stdio: 'inherit' });
   }
 } catch (error) {
   const diagnostics = output.split('\n').filter(line => /^\s*(?:[✓○]|Error:|TypeError:)|(?:GET|POST) /.test(line)).slice(-35);

@@ -1,5 +1,6 @@
 "use server";
 
+import { staffedUntil, utcCutoff } from "@/lib/pilot-cover";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { Prisma } from "@prisma/client";
@@ -69,12 +70,14 @@ export async function recordVacancyRelease(
       if (otherRoster) return "roster";
       const evidence = String(form.get("evidenceRef") ?? "").trim();
       const expiryText = String(form.get("expiresAt") ?? "");
-      const expiry = new Date(expiryText);
+      const expiry = utcCutoff(expiryText);
+      const end = staffedUntil();
+      if (!end || (expiry && expiry > end)) return "cover";
       if (
         form.get("decision") !== "release" ||
         !/^[A-Za-z0-9_.-]{2,80}$/.test(evidence) ||
         !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$/.test(expiryText) ||
-        !Number.isFinite(+expiry) ||
+        !expiry ||
         expiry <= new Date() ||
         !shift.engagementTerms ||
         shift.paused ||

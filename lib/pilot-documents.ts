@@ -1,3 +1,4 @@
+import { staffedUntil } from "@/lib/pilot-cover";
 import { createHash } from "node:crypto";
 import { z } from "zod";
 
@@ -59,7 +60,5 @@ Necessary first-party cookies protect sign-in, keep you signed in and remember y
 }
 
 export function admissionOpen() {
-  const coverEnds = process.env.SETRU_PRIVATE_PILOT_COVER_UNTIL;
-  if (process.env.SETRU_PRIVATE_PILOT_ADMISSION !== "1" || !coverEnds || !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{3})?Z$/.test(coverEnds)) return false;
-  return Date.parse(coverEnds) > Date.now() && pilotDocuments() !== null;
+  return process.env.SETRU_PRIVATE_PILOT_ADMISSION === "1" && !!staffedUntil() && pilotDocuments() !== null;
 }
