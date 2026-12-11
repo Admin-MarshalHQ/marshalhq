@@ -5,6 +5,33 @@ final class HiringTests: XCTestCase {
     private let now = Date(timeIntervalSince1970: 1_797_000_000)
     private func instant(_ iso: String) -> Date { ISO8601DateFormatter().date(from: iso)! }
 
+    func testRatesKeepExactPenceAndUnit() throws {
+        let s = try SampleProduction.lockside.shift(id: "test", first: London.day(now, offset: 1),
+            count: 3, start: 1200, wrap: 360, pay: Rate("17.50", unit: .hour), places: 2)
+        XCTAssertEqual(s.pay.pence, 1750)
+        XCTAssertEqual(s.pay.unit, .hour)
+        XCTAssertEqual(try Rate(" 17,5 ", unit: .hour), s.pay)
+        XCTAssertNotEqual(try Rate("17.50"), s.pay)
+        XCTAssertEqual(try Rate("0.01").pence, 1)
+        for invalid in ["", "0", "-1", "17.300", "3.", "1,000", "1..5", "12abc", "99999999999999999999"] {
+            XCTAssertThrowsError(try Rate(invalid))
+        }
+    }
+
+    func testReserveCanReopenUntilTheFirstCall() throws {
+        var b = try DemoBoard.sample(now: now)
+        let s = try XCTUnwrap(b.shifts.first { $0.id == "lockside" })
+        let waiting = try XCTUnwrap(b.application(s.id, .robin))
+        try b.apply(s.id, as: .alex, now: now)
+        try b.decide(s.id, for: .alex, accept: true, now: now)
+        XCTAssertEqual(waiting.status(for: s, booked: b.booked(s.id), now: now), "In reserve")
+        XCTAssertNil(b.contact(s.id, for: .robin, viewer: .marshal(.robin), now: now))
+        try b.withdraw(s.id, as: .alex, now: now)
+        XCTAssertEqual(waiting.status(for: s, booked: b.booked(s.id), now: now), "Applied")
+        XCTAssertEqual(waiting.status(for: s, booked: b.booked(s.id), now: s.first), "Recruitment ended")
+        XCTAssertThrowsError(try b.decide(s.id, for: .robin, accept: true, now: s.first))
+    }
+
     func testOneRemainingPlaceAndPrivateContact() throws {
         var b = try DemoBoard.sample(now: now)
         try b.apply("lockside", as: .alex, now: now)
@@ -74,7 +101,7 @@ final class HiringTests: XCTestCase {
         var b = DemoBoard()
         let first = London.day(now, offset: 2)
         for id in ["a", "b", "c"] {
-            let s = try SampleProduction.paper.shift(id: id, first: first, count: 2, start: 1200, wrap: 360, pounds: 175, places: 3)
+            let s = try SampleProduction.paper.shift(id: id, first: first, count: 2, start: 1200, wrap: 360, pay: Rate("175"), places: 3)
             try b.post(s, now: now)
             XCTAssertThrowsError(try b.post(s, now: now))
         }

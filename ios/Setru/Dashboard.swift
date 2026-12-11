@@ -21,9 +21,7 @@ struct Dashboard: View {
                 .font(.subheadline).foregroundStyle(.secondary)
         }
         if let shift = next {
-            NavigationLink {
-                ShiftDetail(session: session, shift: shift)
-            } label: {
+            NavigationLink(value: shift.id) {
                 Hero(title: session.manager ? "Review applicants" : "Next booking", shift: shift,
                      detail: shift.first.london("EEE d MMM") + " · " +
                        (session.manager ? "\(session.board.booked(shift.id))/\(shift.capacity) booked" : "\(shift.calls.count) " + (shift.calls.count == 1 ? "call" : "calls")))
@@ -69,17 +67,13 @@ struct ShiftLink: View {
             return waiting > 0 ? "\(waiting) to review" : "\(session.board.booked(shift.id))/\(shift.capacity) booked"
         }
         if let item = session.board.application(shift.id, .alex) {
-            if item.decision == .pending && !session.board.isOpen(shift, now: now) { return "Recruitment ended" }
-            if item.decision == .booked && shift.finalWrap <= now && item.attendance.isEmpty { return "Awaiting record" }
-            return item.recordLabel(for: shift)
+            return item.status(for: shift, booked: session.board.booked(shift.id), now: now)
         }
         return shift.rate
     }
 
     var body: some View {
-        NavigationLink {
-            ShiftDetail(session: session, shift: shift)
-        } label: {
+        NavigationLink(value: shift.id) {
             VStack(alignment: .leading, spacing: 8) {
                 HStack {
                     Text(shift.title).font(.headline)

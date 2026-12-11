@@ -113,6 +113,14 @@ struct Workspace: View {
                 }
                 .background(Brand.paper)
             }
+            // Applying removes the row from Find shifts. Keep its confirmation open.
+            .navigationDestination(for: String.self) { id in
+                if let shift = session.board.shifts.first(where: { $0.id == id }) {
+                    ShiftDetail(session: session, shift: shift)
+                } else {
+                    ContentUnavailableView("Shift unavailable", systemImage: "calendar")
+                }
+            }
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) {

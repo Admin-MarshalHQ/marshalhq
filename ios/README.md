@@ -16,6 +16,8 @@ The menu also resets the demo. All examples are fictional and held in memory. En
 
 From `ios/`, run `swift test` for booking, attendance, contact and schedule checks. Run `bash simulator.sh` on macOS with an iPhone simulator installed for a local build and launch. Add `--test` to exercise the native booking journey in XCTest. The script uses the simulator only. The Xcode scheme includes a Release archive action for future signing.
 
+The Setru iPhone workflow also compiles the Release configuration for a generic iOS device with signing disabled. It checks the arm64 executable, bundle identifier, compiled assets and privacy manifest. The simulator test takes screenshots of fictional bookings for review. A successful unsigned build still needs Apple signing before it can run on a physical iPhone.
+
 ## Before a real beta
 
 The sample board contains both roles to support this rehearsal. Never populate it with real people. Keep role switching and fixture data out of a live session. The current website relies on server-rendered pages and server actions. Start integration with an authenticated, read-only endpoint for the signed-in user’s next calls, including retained call dates and a server-resolved role. Only request contact details for the entitled pair while the booking is eligible. Clear private state when the session expires or the account changes.

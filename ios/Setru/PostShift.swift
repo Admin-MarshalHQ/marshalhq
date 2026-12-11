@@ -8,7 +8,8 @@ struct PostShift: View {
     @State private var days = 1
     @State private var start = London.calendar.date(bySettingHour: 8, minute: 0, second: 0, of: Date())!
     @State private var wrap = London.calendar.date(bySettingHour: 18, minute: 0, second: 0, of: Date())!
-    @State private var pounds = 185
+    @State private var pounds = "185"
+    @State private var unit = Rate.Unit.day
     @State private var places = 2
     @State private var error: String?
 
@@ -18,7 +19,7 @@ struct PostShift: View {
 
     private func draft() throws -> Shift {
         try sample.shift(id: UUID().uuidString, first: first, count: days, start: minutes(start),
-                         wrap: minutes(wrap), pounds: pounds, places: places)
+                         wrap: minutes(wrap), pay: Rate(pounds, unit: unit), places: places)
     }
 
     var body: some View {
@@ -39,14 +40,24 @@ struct PostShift: View {
                     Stepper("Consecutive calls · \(days)", value: $days, in: 1...7)
                     DatePicker("Call", selection: $start, displayedComponents: .hourAndMinute)
                     DatePicker("Wrap", selection: $wrap, displayedComponents: .hourAndMinute)
-                    if let shift = try? draft() {
-                        LabeledContent("Final wrap", value: shift.finalWrap.london("EEE d MMM · HH:mm"))
+                    if let wrapDate = try? London.calls(first: first, count: days, start: minutes(start), wrap: minutes(wrap)).last?.wrap {
+                        LabeledContent("Final wrap", value: wrapDate.london("EEE d MMM · HH:mm"))
                     } else {
                         Text(BookingError.invalidTimes.rawValue).foregroundStyle(Brand.action)
                     }
                 }
                 Section("Same terms for every call") {
-                    Stepper("£\(pounds) per day", value: $pounds, in: 5...1000, step: 5)
+                    Picker("Rate unit", selection: $unit) {
+                        Text("Per day").tag(Rate.Unit.day)
+                        Text("Per hour").tag(Rate.Unit.hour)
+                    }.pickerStyle(.segmented)
+                    HStack {
+                        Text("Rate (£)")
+                        TextField("Amount", text: $pounds)
+                            .keyboardType(.decimalPad)
+                            .multilineTextAlignment(.trailing)
+                            .accessibilityLabel("Pounds per " + unit.rawValue)
+                    }
                     Stepper("Places · \(places)", value: $places, in: 1...3)
                 }
                 Section {
@@ -63,6 +74,7 @@ struct PostShift: View {
                     Text("Only the sample marshal on this iPhone can apply. No vacancy is published online.")
                 }
             }
+            .scrollDismissesKeyboard(.interactively)
             .navigationTitle("Post a shift")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } } }

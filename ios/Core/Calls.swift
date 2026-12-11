@@ -50,6 +50,7 @@ enum London {
 enum BookingError: String, Error, LocalizedError {
     case invalidTimes = "Check the London call and wrap times, including the clock change."
     case invalidBrief = "Enter a future call, a positive rate and at least one place."
+    case invalidRate = "Enter a positive rate in pounds and pence, such as 185 or 17.50."
     case unavailable = "This shift is no longer taking applications."
     case clash = "One or more calls overlap an existing booking."
     case duplicate = "This marshal has already applied."

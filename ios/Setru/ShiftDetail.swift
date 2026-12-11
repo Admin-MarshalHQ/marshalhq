@@ -48,14 +48,10 @@ struct ShiftDetail: View {
     @ViewBuilder private func myApplication(now: Date) -> some View {
         if let item = session.board.application(shift.id, .alex) {
             VStack(alignment: .leading, spacing: 10) {
-                if item.decision == .pending && !session.board.isOpen(shift, now: now) {
-                    Badge(text: "Recruitment ended")
-                } else {
-                    Badge(text: item.recordLabel(for: shift))
-                }
+                Badge(text: item.status(for: shift, booked: session.board.booked(shift.id), now: now))
                 if let contact = session.board.contact(shift.id, for: .alex, viewer: .marshal(.alex), now: now) {
                     ContactRow(name: "Ellis Wren · Location manager", address: contact)
-                } else if item.decision == .pending {
+                } else if item.decision == .pending && now < shift.first {
                     Text("You’ll see the manager’s contact if they book you.").font(.subheadline)
                 }
                 if item.decision == .booked && shift.calls[0].wrap <= now {
@@ -90,8 +86,7 @@ struct ShiftDetail: View {
                     VStack(alignment: .leading, spacing: 6) {
                         Text(item.marshal.name).font(.headline)
                         Text(item.marshal.base).font(.footnote).foregroundStyle(.secondary)
-                        Badge(text: item.decision == .pending && !session.board.isOpen(shift, now: now)
-                              ? "In reserve" : item.recordLabel(for: shift))
+                        Badge(text: item.status(for: shift, booked: session.board.booked(shift.id), now: now))
                     }
                     Spacer()
                     Image(systemName: "chevron.right").foregroundStyle(.secondary)
@@ -126,7 +121,7 @@ struct ApplicantDetail: View {
                     VStack(alignment: .leading, spacing: 16) {
                         Text(shift.title + " · Sample applicant").font(.subheadline).foregroundStyle(.secondary)
                         Text(person.name).font(.largeTitle.bold())
-                        Badge(text: item.recordLabel(for: shift))
+                        Badge(text: item.status(for: shift, booked: session.board.booked(shift.id), now: time.date))
                         VStack(alignment: .leading, spacing: 10) {
                             Label(person.base, systemImage: "mappin")
                             Text("Experience in their own words").font(.headline)

@@ -26,6 +26,27 @@ enum Marshal: String, CaseIterable, Identifiable {
     }
 }
 
+struct Rate: Equatable {
+    enum Unit: String, CaseIterable { case day, hour }
+    let pence: Int
+    let unit: Unit
+
+    init(_ input: String, unit: Unit = .day) throws {
+        let amount = input.trimmingCharacters(in: .whitespacesAndNewlines)
+            .replacingOccurrences(of: ",", with: ".")
+        let parts = amount.components(separatedBy: ".")
+        guard parts.count <= 2, !parts[0].isEmpty,
+              parts.allSatisfy({ $0.utf8.allSatisfy { (48...57).contains($0) } })
+        else { throw BookingError.invalidRate }
+        let fraction = parts.count == 2 ? parts[1] : ""
+        guard fraction.count <= 2, parts.count == 1 || !fraction.isEmpty,
+              let value = Int(parts[0] + String((fraction + "00").prefix(2))), value > 0
+        else { throw BookingError.invalidRate }
+        pence = value
+        self.unit = unit
+    }
+}
+
 struct Shift: Identifiable, Equatable {
     let id: String
     let title: String
@@ -33,12 +54,12 @@ struct Shift: Identifiable, Equatable {
     let duties: String
     let travel: String
     let calls: [Call]
-    let ratePence: Int
+    let pay: Rate
     let capacity: Int
 
     init(id: String, title: String, location: String, duties: String, travel: String,
-         calls: [Call], ratePence: Int, capacity: Int) throws {
-        guard !calls.isEmpty, capacity > 0, ratePence > 0, !title.isEmpty, !location.isEmpty,
+         calls: [Call], pay: Rate, capacity: Int) throws {
+        guard !calls.isEmpty, capacity > 0, !title.isEmpty, !location.isEmpty,
               !duties.isEmpty, calls.allSatisfy({ $0.start < $0.wrap }),
               zip(calls, calls.dropFirst()).allSatisfy({ $0.wrap <= $1.start })
         else { throw BookingError.invalidBrief }
@@ -48,7 +69,7 @@ struct Shift: Identifiable, Equatable {
         self.duties = duties
         self.travel = travel
         self.calls = calls
-        self.ratePence = ratePence
+        self.pay = pay
         self.capacity = capacity
     }
 
@@ -78,6 +99,15 @@ struct Application: Identifiable, Equatable {
         if attendance.isEmpty { return "Booked" }
         if attendance.count < shift.calls.count { return "Recorded \(attendance.count) of \(shift.calls.count)" }
         return worked == 0 ? "Did not work" : "Worked \(worked) of \(shift.calls.count)"
+    }
+
+    func status(for shift: Shift, booked: Int, now: Date) -> String {
+        if decision == .pending {
+            if now >= shift.first { return "Recruitment ended" }
+            if booked >= shift.capacity { return "In reserve" }
+        }
+        if decision == .booked && shift.finalWrap <= now && attendance.isEmpty { return "Awaiting record" }
+        return recordLabel(for: shift)
     }
 }
 

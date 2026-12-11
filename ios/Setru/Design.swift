@@ -43,8 +43,8 @@ extension Date {
 
 extension Shift {
     var rate: String {
-        (Decimal(ratePence) / 100).formatted(.currency(code: "GBP").locale(Locale(identifier: "en_GB"))
-            .precision(.fractionLength(ratePence % 100 == 0 ? 0 : 2))) + " / day"
+        (Decimal(pay.pence) / 100).formatted(.currency(code: "GBP").locale(Locale(identifier: "en_GB"))
+            .precision(.fractionLength(pay.pence % 100 == 0 ? 0 : 2))) + " / " + pay.unit.rawValue
     }
     var schedule: String {
         let firstCall = calls[0]

@@ -31,10 +31,10 @@ enum SampleProduction: String, CaseIterable, Identifiable {
         }
     }
 
-    func shift(id: String, first: Date, count: Int, start: Int, wrap: Int, pounds: Int, places: Int) throws -> Shift {
+    func shift(id: String, first: Date, count: Int, start: Int, wrap: Int, pay: Rate, places: Int) throws -> Shift {
         try Shift(id: id, title: rawValue, location: place, duties: duties, travel: travel,
                   calls: London.calls(first: first, count: count, start: start, wrap: wrap),
-                  ratePence: pounds * 100, capacity: places)
+                  pay: pay, capacity: places)
     }
 }
 
@@ -47,15 +47,15 @@ extension DemoBoard {
         let before = London.day(today, offset: -6)
         let shifts = [
             try SampleProduction.night.shift(id: "past", first: London.day(today, offset: -4),
-                count: 3, start: 1200, wrap: 360, pounds: 210, places: 2),
+                count: 3, start: 1200, wrap: 360, pay: Rate("210"), places: 2),
             try SampleProduction.lockside.shift(id: "lockside", first: monday,
-                count: 1, start: 330, wrap: 930, pounds: 185, places: 2),
+                count: 1, start: 330, wrap: 930, pay: Rate("185"), places: 2),
             try SampleProduction.paper.shift(id: "paper", first: London.day(monday, offset: 2),
-                count: 1, start: 420, wrap: 1020, pounds: 180, places: 2),
+                count: 1, start: 420, wrap: 1020, pay: Rate("180"), places: 2),
             try SampleProduction.weather.shift(id: "weather", first: London.day(monday, offset: 4),
-                count: 1, start: 540, wrap: 1080, pounds: 175, places: 1),
+                count: 1, start: 540, wrap: 1080, pay: Rate("175"), places: 1),
             try SampleProduction.night.shift(id: "night", first: London.day(monday, offset: 7),
-                count: 3, start: 1200, wrap: 360, pounds: 210, places: 3)
+                count: 3, start: 1200, wrap: 360, pay: Rate("210"), places: 3)
         ]
         for shift in shifts { try board.post(shift, now: before) }
         for (id, person, booked) in [

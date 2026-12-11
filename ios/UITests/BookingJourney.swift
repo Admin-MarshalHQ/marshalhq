@@ -16,7 +16,7 @@ final class BookingJourney: XCTestCase {
             app.descendants(matching: .any).matching(identifier: id).firstMatch
         }
         func capture(_ name: String) {
-            let screenshot = XCTAttachment(screenshot: app.screenshot())
+            let screenshot = XCTAttachment(data: app.screenshot().pngRepresentation, uniformTypeIdentifier: "public.png")
             screenshot.name = name
             screenshot.lifetime = .keepAlways
             add(screenshot)
