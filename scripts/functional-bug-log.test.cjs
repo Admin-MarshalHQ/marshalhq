@@ -574,6 +574,37 @@ test("logged workflow regressions against disposable PostgreSQL", async t => {
     assert.equal(await db.waitlistEntry.count({where:{email}}),1);
     assert.equal(sent.filter(m=>m.to===email).length,2);
   });
+  await t.test("manual confirmation retry is founder-only, scoped to the observed attempt and never targets other mail", async()=>{
+    const { retryWaitlistConfirmation: retry } = require("../app/actions/retry-waitlist.ts");
+    const email = "queue-" + nonce + "@example.invalid";
+    mailOK = false;
+    await redirectTo(null, submitWaitlistEntryAction, null, form({email,role:"MARSHAL"}));
+    const job = await db.mailDelivery.findFirstOrThrow({ where: {waitlist:{email}} });
+    const attempts = () => sent.filter(m=>m.to===email).length;
+    await redirectTo(manager, retry, job.id, 1);
+    await redirectTo({...fresh, founderIssuedAt:1}, retry, job.id, 1);
+    await run(fresh, retry, job.id, 2);
+    assert.equal(attempts(), 1);
+    await Promise.all([1,2].map(()=>run(fresh, retry, job.id, 1)));
+    await run(fresh, retry, job.id, 1);
+    assert.equal(attempts(), 2);
+    const other = await db.mailDelivery.create({data:{ attempts:1, notification:{ create:{
+      userId:manager.id,kind:"SHIFT_STATUS_CHANGED",subject:"Synthetic",body:"Private",
+    }}}});
+    await run(fresh,retry,other.id,1);
+    assert.equal((await db.mailDelivery.findUniqueOrThrow({where:{id:other.id}})).attempts,1);
+    const legacy = await db.mailDelivery.create({data:{ attempts:1,waitlist:{create:{
+      email, role:"OTHER", name:"", location:"", note:"", source:"landing", consentToContact:false,
+    }}}});
+    await run(fresh,retry,legacy.id,1);
+    assert.equal(attempts(),2);
+    mailOK = true;
+    await run(fresh,retry,job.id,2);
+    await run(fresh,retry,job.id,3);
+    assert.equal(attempts(),3);
+    assert((await db.mailDelivery.findUniqueOrThrow({where:{id:job.id}})).sentAt);
+    await db.mailDelivery.deleteMany({where:{id:{in:[legacy.id,other.id]}}});
+  });
   await t.test("verified waitlist withdrawal suppresses all roles and cancels a pending retry", async () => {
     const { withdrawWaitlistByRequest } = require("../app/actions/founder.ts");
     const email = `withdraw-${nonce}@example.invalid`;

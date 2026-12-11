@@ -4,7 +4,7 @@ Run this against the live deployment, in a real browser, with real email address
 
 For a repeatable isolated test beforehand, use the [private-pilot browser rehearsal](private-pilot-browser-rehearsal.md). Complete this production checklist separately.
 
-Use only designated synthetic participants and a separately cleared, labelled rehearsal vacancy. Keep public registration, waitlist collection and wider hiring closed. Record the exact scope of any local or preview rehearsal separately.
+Use only designated synthetic participants and a separately cleared, labelled rehearsal vacancy. Keep public registration and wider hiring closed. The public email waitlist runs separately. Use synthetic accounts only for the rehearsal. Record the exact scope of any local or preview rehearsal separately.
 
 ## Setup
 
@@ -19,7 +19,7 @@ Use only designated synthetic participants and a separately cleared, labelled re
 
 ## Step 1 — Private admission
 
-- [ ] Check that public `/signup` and the waitlist remain paused. Existing accounts can still log in and request support.
+- [ ] Check that public `/signup` remains paused. Verify `/waitlist` follows the separate waitlist decision and creates no account. Existing accounts can still log in and request support.
 - [ ] During the cleared window, each designated synthetic participant uses `/pilot/join` with their role-specific invited inbox, receives a one-use code, accepts their terms, acknowledges the privacy notice, then obtains a durable copy. An existing invited account with outstanding terms uses `/pilot/agreement`.
 - [ ] Verify the closed-window and uninvited paths without sending mail to an unrelated person. Record the actual receipt time in each controlled inbox.
 

@@ -129,6 +129,42 @@ test("04:47 booking survives an outage, duplicate delivery and a later withdrawa
   assert((await db.mailDelivery.findUniqueOrThrow({ where: { id: cancelled } })).sentAt);
   assert.equal(published.length, 3);
   assert.equal((await POST(new Request("https://example.invalid", { method: "POST" }))).status, 404);
+  await t.test("waitlist confirmation retries without resubmission, then stops on success or withdrawal", async () => {
+    const { waitlistSource } = require("../lib/waitlist-access.ts");
+    const pending = async role => db.mailDelivery.create({ data: { waitlist: { create: {
+      email: "early@example.invalid", role, name: "", location: "", note: "",
+      source: waitlistSource, consentToContact: false,
+    } } } });
+    queueAvailable = true;
+    available = false;
+    const first = await pending("MANAGER");
+    await flushNotificationEmails([first.id]);
+    assert.equal(published.length, 4, "waitlist retry must be scheduled without another visit");
+    const wake = published[3];
+    assert.equal(wake.headers.get("vqs-delay-seconds"), "30");
+    assert.equal(verifiedJob(wake.msg), first.id);
+    assert.deepEqual(Object.keys(wake.msg).sort(), ["id", "proof", "until"]);
+    t.mock.timers.tick(30000);
+    await assert.rejects(processShiftRetry(wake.msg, metadata), e => {
+      assert.deepEqual(retryTiming(e, metadata), { afterSeconds: 60 });
+      return true;
+    });
+    available = true;
+    t.mock.timers.tick(60000);
+    await processShiftRetry(wake.msg, metadata);
+    await processShiftRetry(wake.msg, metadata);
+    assert.equal(sent.filter(s => s.key === "setru-" + first.id).length, 3);
+    assert((await db.mailDelivery.findUniqueOrThrow({where:{id:first.id}})).sentAt);
+    available = false;
+    const second = await pending("MARSHAL");
+    await flushNotificationEmails([second.id]);
+    const cancelWake = published[4].msg;
+    await db.waitlistEntry.update({ where:{id:second.waitlistId}, data:{withdrawnAt:new Date()} });
+    t.mock.timers.tick(30000);
+    await processShiftRetry(cancelWake, metadata);
+    assert.equal(sent.filter(s => s.key === "setru-" + second.id).length, 1);
+    assert.equal(await db.mailDelivery.findUnique({where:{id:second.id}}), null);
+  });
   process.env.VERCEL_ENV = "preview";
   assert.equal((await callback()).status, 404);
   t.mock.timers.tick(7200000);

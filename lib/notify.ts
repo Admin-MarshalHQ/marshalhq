@@ -1,3 +1,4 @@
+import { quickAttemptLimit, unconfirmedWaitlist } from "@/lib/waitlist-delivery";
 import { waitlistSource } from "@/lib/waitlist-access";
 import { scheduleShiftRetry } from "@/lib/shift-mail-retry";
 import { hasOpenSlot } from "@/lib/capacity";
@@ -101,20 +102,32 @@ async function canSendApplicationNotice(notice: { kind: string; subject: string;
     isPilotParticipant(application.shift.manager.email, "MANAGER");
 }
 
-export async function dispatchDelivery(id: string, retryNow = false) {
+type Retry = boolean | { waitlistAttempt: number };
+
+export async function dispatchDelivery(id: string, retryNow: Retry = false) {
   const lease = randomUUID();
   const now = new Date();
   const claimed = await prisma.mailDelivery.updateMany({
-    where: { id, sentAt: null, OR: [{ retryAt: { lte: now } }, ...(retryNow ? [{ lease: null }] : [])] },
+    where: {
+      id, sentAt: null, OR: [{ retryAt: { lte: now } }, ...(retryNow ? [{ lease: null }] : [])],
+      // Bind a manual retry to the exact pending attempt the founder saw.
+      // Replaying a stale form cannot start another attempt or send shift mail.
+      ...(typeof retryNow === "object" && {
+        attempts: retryNow.waitlistAttempt, notificationId: null, shiftId: null,
+        waitlist: { is: unconfirmedWaitlist },
+      }),
+    },
     data: { lease, retryAt: new Date(+now + 120000), attempts: { increment: 1 } },
   });
   if (!claimed.count) return;
-  const job = await prisma.mailDelivery.findUniqueOrThrow({
+  const job = await prisma.mailDelivery.findUnique({
     where: { id }, include: { notification: { include: { user: { select: { email: true } } } }, waitlist: true },
   });
+  // Withdrawal can remove the outbox row while a worker claims it.
+  if (!job || job.lease !== lease) return;
   const notice = job.notification;
   const entry = job.waitlist;
-  if (entry?.withdrawnAt || (notice && !await canSendApplicationNotice(notice, job.shiftId))) {
+  if (entry?.withdrawnAt || (entry?.source === waitlistSource && entry.consentToContact) || (notice && !await canSendApplicationNotice(notice, job.shiftId))) {
     await prisma.mailDelivery.deleteMany({ where: { id, lease } });
     return;
   }
@@ -137,10 +150,18 @@ export async function dispatchDelivery(id: string, retryNow = false) {
       ? { sentAt: new Date(), lease: null }
       : { retryAt, lease: null },
   });
-  if (updated.count && !result.ok && job.shiftId) return retryAt;
+  if (!updated.count || result.ok) return;
+  if (job.shiftId) return retryAt;
+  if (entry?.source === waitlistSource) {
+    // Only temporary provider errors merit rapid retries. A permanent failure
+    // stays visible for the operator rather than consuming the entire budget.
+    if (job.attempts >= quickAttemptLimit ||
+        !/^(network_error|resend_(408|409|429|5\d\d))$/.test(result.reason)) return null;
+    return retryAt;
+  }
 }
 
-export async function flushNotificationEmails(ids: string[], retryNow = false) {
+export async function flushNotificationEmails(ids: string[], retryNow: Retry = false) {
   const results = await Promise.allSettled(ids.map(async id => {
     const pending = await dispatchDelivery(id, retryNow);
     if (pending) await scheduleShiftRetry(id, pending);

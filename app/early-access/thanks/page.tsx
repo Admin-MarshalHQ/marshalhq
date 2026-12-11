@@ -11,7 +11,7 @@ export default function EarlyAccessThanksPage() {
       <Card className="space-y-4">
         <p>For a new request, open the email from Setru and confirm your place on the waitlist.</p>
         <p className="text-sm text-ink-muted">Already joined? Keep your original email. We won’t send duplicate confirmations or restart a withdrawn request.</p>
-        <p className="text-sm text-ink-muted">If it hasn’t arrived, check your junk folder, <Link className="underline" href="/waitlist">check your email address and try again</Link> or <Link className="underline" href="/support">contact support</Link>.</p>
+        <p className="text-sm text-ink-muted">We retry temporary email failures automatically. If the email hasn’t arrived after ten minutes, check your junk folder, <Link className="underline" href="/waitlist">check your email address and try again</Link> or <Link className="underline" href="/support">contact support</Link>.</p>
         <ButtonLink href="/demo">View demo</ButtonLink>
       </Card>
     </div>
