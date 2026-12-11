@@ -118,7 +118,9 @@ export async function rehearse({ browser, base, expires, db, mail, restartPaused
     await go(page, '/settings');
     await fill(page, { phone: person.phone });
     const [save] = await Promise.all([page.waitForResponse(response => response.request().method() === 'POST' && response.url().endsWith('/settings')), button(page, 'Save phone').click()]);
-    assert((await save.finished()) === null);
+    // A same-URL redirect may not signal response.finished() in Chromium.
+    // Verify the POST and the persisted value instead.
+    assert(save.status() >= 200 && save.status() < 400);
     assert.equal((await db.user.findUniqueOrThrow({ where: { email: person.email } })).phone, person.phone);
     return href;
   };
@@ -180,6 +182,20 @@ export async function rehearse({ browser, base, expires, db, mail, restartPaused
   await button(founder, 'Log in').click();
   await at(founder, '/founder/shifts');
   section('Role-bound, one-use admission, retained copy, password reset and session invalidation');
+
+  for (const [page, destination] of [[manager, '/manager'], [alex, '/marshal'], [founder, '/founder'], [visitor, '/app'], [oldSession, '/app']]) {
+    await go(page, '/app');
+    await at(page, destination);
+    if (destination === '/app') await shown(main(page), 'Log in to Setru');
+  }
+  await go(manager, '/app?install=1');
+  await shown(main(manager), 'Open my workspace');
+  await main(manager).getByRole('link', { name: 'Manager demo' }).click();
+  await shown(main(manager), 'Demo · sample data');
+  assert.equal(await manager.getByRole('navigation', { name: 'Workspace' }).count(), 0);
+  await go(manager, '/app');
+  await at(manager, '/manager');
+  section('App launch respects role, revoked sessions and anonymous demo isolation');
 
   const showShift = (page, id) => go(page, `/manager/shifts/${id}`);
   const booking = (page, id) => go(page, `/manager/shifts/${id}/booking`);

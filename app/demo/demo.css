@@ -9,7 +9,7 @@ body:has(.setru-demo) .mhq-main { max-width: none; padding: 0; }
 .demo-masthead { @apply border-b border-line bg-white; padding-top: env(safe-area-inset-top); }
 .demo-sample { @apply border-l border-line-strong pl-3 text-xs font-medium text-ink-muted; }
 .demo-waitlist { @apply inline-flex min-h-11 shrink-0 items-center rounded-md px-1 text-sm font-bold text-coral-ink underline decoration-line-strong underline-offset-4 hover:decoration-coral-ink; }
-.demo-toolbar { @apply sticky top-0 z-20 border-b border-line bg-white; }
+.demo-toolbar { @apply sticky z-20 border-b border-line bg-white; top: env(safe-area-inset-top, 0px); }
 .demo-roles { @apply inline-flex shrink-0 rounded-md border border-line bg-surface-sunken p-0.5; }
 .demo-roles a { @apply inline-flex min-h-11 items-center justify-center whitespace-nowrap rounded-[10px] px-3 text-sm font-bold text-ink-muted sm:px-5; }
 .demo-roles a[aria-current] { @apply bg-ink text-white shadow-card; }

@@ -1,0 +1,40 @@
+body:has(.app-launch) .mhq-app-header,
+body:has(.app-launch) .mhq-app-footer a[href^="/app"] { display: none; }
+body:has(.app-launch) .mhq-main {
+  max-width: 31rem;
+  padding-block: calc(env(safe-area-inset-top, 0px) + 0.75rem) 0;
+}
+.app-launch { @apply grid gap-5; }
+.app-launch .brand-logo { font-size: 1.875rem; }
+.launch-intro { @apply pt-1; }
+.launch-login {
+  @apply mt-4 flex min-h-12 items-center justify-center gap-2 rounded-md bg-coral-action px-4 py-3 font-bold text-white hover:bg-coral-ink;
+}
+.launch-install { @apply rounded-lg border border-line bg-white p-4; }
+.launch-install strong { @apply font-semibold text-ink; }
+.launch-demo { @apply overflow-hidden rounded-lg border border-line bg-white shadow-card; }
+.launch-scene {
+  @apply relative isolate overflow-hidden p-4 text-white;
+  background: #152238;
+}
+.launch-scene::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 0 auto;
+  z-index: -1;
+  width: min(55%, 12.5rem);
+  background: url("/brand/lockside-dawn.svg") right bottom / auto 100% no-repeat;
+  mask-image: linear-gradient(to right, transparent, black 72%);
+}
+.launch-role {
+  @apply flex min-h-12 items-center justify-center gap-1.5 rounded-md bg-coral-soft px-1 text-center text-sm font-bold text-coral-ink hover:bg-[#ffdfd3];
+}
+.launch-role svg { @apply size-4 shrink-0; }
+@media (max-width: 374px) {
+  .launch-role svg { display: none; }
+  .launch-scene::before { mask-image: linear-gradient(to right, transparent 33%, black 84%); }
+}
+@media (display-mode: standalone) {
+  .app-launch { gap: clamp(1.5rem, 6svh, 4rem); }
+  .launch-role { @apply min-h-14; }
+}

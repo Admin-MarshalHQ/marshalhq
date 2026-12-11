@@ -13,6 +13,8 @@ const accountMiddleware = auth((req) => {
 
   const isPublic =
     path === "/" ||
+    path === "/app" ||
+    path === "/manifest.webmanifest" ||
     path === "/api/demo-analytics" ||
     path === "/api/cron/mail" ||
     path === "/login" ||

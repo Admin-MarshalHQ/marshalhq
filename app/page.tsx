@@ -65,6 +65,8 @@ export default async function Landing() {
               </summary>
               <nav aria-label="About Setru" className="home-menu-panel">
                 {navigation.map(({ href, label }) => <a key={href} href={href} className="shell-link">{label}</a>)}
+                <a href="/app" className="shell-link browser-only">Setru on iPhone</a>
+                <a href="/app" className="shell-link installed-only">App home</a>
               </nav>
             </details>
           </div>

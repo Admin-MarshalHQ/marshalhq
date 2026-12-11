@@ -109,6 +109,15 @@ label {
 
 .mhq-app-footer {
   @apply mt-8 border-t border-line bg-white;
+  padding-bottom: env(safe-area-inset-bottom);
+}
+
+@media (display-mode: standalone) {
+  .browser-only { display: none !important; }
+}
+
+@media not all and (display-mode: standalone) {
+  .installed-only { display: none !important; }
 }
 
 .mhq-main {

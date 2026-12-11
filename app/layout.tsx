@@ -33,7 +33,11 @@ export const metadata: Metadata = {
   metadataBase: new URL(process.env.APP_BASE_URL?.trim() || "https://marshalhq.com"),
   title: { default: "Setru", template: "%s | Setru" },
   applicationName: "Setru",
-  icons: { icon: { url: "/brand/setru-radio-favicon.svg", type: "image/svg+xml" } },
+  appleWebApp: { capable: true, title: "Setru", statusBarStyle: "default" },
+  icons: {
+    icon: { url: "/brand/setru-radio-favicon.svg", type: "image/svg+xml" },
+    apple: { url: "/brand/setru-180.png", sizes: "180x180", type: "image/png" },
+  },
   description:
     "A clearer way to hire location marshals for UK film and TV production.",
 };
@@ -71,9 +75,12 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         <a className="skip-link skip-link--home" href="#hero-heading">Skip to content</a>
         <header className="mhq-app-header">
           <div className="shell-width flex min-h-16 flex-wrap items-center justify-between gap-x-2">
-            <Link href={home} className="brand-link" aria-label="Setru home">
+            <Link href={home} className={userId ? "brand-link" : "brand-link browser-only"} aria-label="Setru home">
               <BrandLogo alt="" />
             </Link>
+            {!userId && <a href="/app" className="brand-link installed-only" aria-label="Setru app home">
+              <BrandLogo alt="" />
+            </a>}
             <nav aria-label="Account" className="ml-auto flex max-w-full flex-wrap items-center justify-end gap-1">
               {userId ? (
                 <>
@@ -114,6 +121,8 @@ export default async function RootLayout({ children }: { children: React.ReactNo
                 <Link className="shell-link" href="/privacy">Privacy</Link>
                 <Link className="shell-link" href="/rules">Platform rules</Link>
                 <Link className="shell-link" href="/support">Support</Link>
+                <a className="shell-link browser-only" href={userId ? "/app?install=1" : "/app"}>Setru on iPhone</a>
+                {!userId && <a className="shell-link installed-only" href="/app">App home</a>}
               </nav>
             </div>
             <div className="flex flex-wrap items-center gap-x-4">
