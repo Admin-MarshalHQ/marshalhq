@@ -50,7 +50,7 @@ export async function rehearse({ browser, base, expires, db, mail, restartPaused
   };
   const go = async (page, path) => {
     const response = await page.goto(new URL(path, base).href);
-    assert(response && response.status() < 500, `Server error on ${path.split('/').slice(0, 3).join('/')}`);
+    assert(response && response.status() < 500, `Server error on ${path.split('#')[0].split('/').slice(0, 3).join('/')}`);
   };
   const at = (page, path) => page.waitForURL(url => url.pathname === path);
   const fill = async (page, values) => {
@@ -126,6 +126,45 @@ export async function rehearse({ browser, base, expires, db, mail, restartPaused
   };
   const [manager, alex, bryn, casey, founder, visitor] = await Promise.all(Array.from({ length: 6 }, newPage));
   const [a, b, c] = people.marshals;
+  if (mail.compiled) {
+    const email = 'early@example.invalid';
+    const request = async (path, address, role) => {
+      await go(visitor, path);
+      const form = visitor.getByRole('form', { name: 'Join the private beta waitlist' });
+      await form.getByText(role, { exact: true }).click();
+      await field(form, 'email').fill(address);
+      await button(form, 'Join the waitlist').click();
+      await at(visitor, '/early-access/thanks');
+    };
+    await request('/waitlist', email, 'Manager');
+    const msg = await mail.get(email, 'Confirm your Setru waitlist request');
+    const fragment = new URL(msg.body.split('\n').find(line => line.startsWith('https://setru.co.uk/waitlist/manage#'))).hash;
+    const first = await db.waitlistEntry.findFirstOrThrow({ where: { email } });
+    const read = () => db.waitlistEntry.findUniqueOrThrow({ where: { id: first.id } });
+    assert.equal(first.name + first.note + first.location, '');
+    await request('/#waitlist', email.toUpperCase(), 'Manager');
+    assert.equal(await db.waitlistEntry.count({ where: { email } }), 1);
+    await go(visitor, '/waitlist/manage' + fragment + 'X');
+    await button(visitor, 'Confirm my place').click();
+    await shown(visitor, 'Open the full link');
+    // Changing only the fragment does not make a new HTTP request.
+    await visitor.goto(base + '/waitlist/manage' + fragment);
+    await button(visitor, 'Confirm my place').waitFor();
+    await visitor.reload();
+    assert.equal((await read()).consentToContact, false);
+    await button(visitor, 'Confirm my place').click();
+    await shown(visitor, 'You’re on the waitlist');
+    assert.equal((await read()).consentToContact, true);
+    await button(visitor, 'Leave the waitlist').click();
+    await shown(visitor, 'You’ve left the waitlist');
+    const removed = await read();
+    assert(removed.withdrawnAt && !removed.consentToContact && removed.email.startsWith('withdrawn:'));
+    await request('/waitlist', email, 'Marshal');
+    assert.equal(await db.waitlistEntry.count({ where: { email } }), 0);
+    assert.equal(await db.user.count({ where: { email } }), 0);
+    assert.equal(mail.all().filter(m => m.to === email).length, 1);
+    section('Public waitlist · both forms, duplicate, invalid link, explicit confirmation, withdrawal and suppression without account');
+  }
   await go(visitor, '/pilot/join');
   await field(visitor, 'email').first().fill('uninvited@example.invalid');
   await button(visitor, 'Email me a registration code').click();

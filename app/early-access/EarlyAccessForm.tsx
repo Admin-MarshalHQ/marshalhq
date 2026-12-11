@@ -5,217 +5,56 @@ import { useFormState, useFormStatus } from "react-dom";
 import { Button } from "@/components/ui";
 import { Icon } from "@/components/Icon";
 import { submitWaitlistEntryAction } from "@/app/actions/waitlist";
-import { WAITLIST_ROLE_LABEL, type WaitlistRole } from "@/lib/types";
 
-const ROLE_OPTIONS: {
-  value: WaitlistRole;
-  description: string;
-}[] = [
-  {
-    value: "MANAGER",
-    description: "I hire marshals.",
-  },
-  {
-    value: "MARSHAL",
-    description: "I work as a marshal.",
-  },
-  {
-    value: "OTHER",
-    description: "Adjacent to either side.",
-  },
-];
+const roles = [
+  ["MANAGER", "Manager", "I hire marshals"],
+  ["MARSHAL", "Marshal", "I work as a marshal"],
+  ["OTHER", "Other", "I’m interested in Setru"],
+] as const;
 
-function SubmitButton({ disabled }: { disabled: boolean }) {
+function JoinButton() {
   const { pending } = useFormStatus();
-
-  return (
-    <Button
-      type="submit"
-      disabled={pending || disabled}
-    >
-      {pending ? "Sending..." : "Join the waitlist"}
-      <Icon name="arrow" className="ml-2 size-4" />
-    </Button>
-  );
+  return <Button type="submit" disabled={pending} className="w-full sm:w-auto">
+    {pending ? "Joining…" : "Join the waitlist"}
+    <Icon name="arrow" className="ml-2 size-4" />
+  </Button>;
 }
 
 export default function EarlyAccessForm() {
   const [state, action] = useFormState(submitWaitlistEntryAction, null);
-  const [name, setName] = useState("");
-  const [email, setEmail] = useState("");
-  const [role, setRole] = useState<WaitlistRole | "">("");
-  const [roleOther, setRoleOther] = useState("");
-
-  const hasUsableEmail = /\S+@\S+\.\S+/.test(email);
-  const otherRoleComplete = role !== "OTHER" || roleOther.trim().length > 0;
-  const canSubmit =
-    name.trim().length > 0 && hasUsableEmail && Boolean(role) && otherRoleComplete;
-
+  const [role, select] = useState("");
   return (
-    <form action={action} className="form waitlist-form">
-
-      {state?.error && (
-        <div className="form__error" role="alert">
-          {state.error}
-        </div>
-      )}
-
+    <form action={action} className="waitlist-form" aria-label="Join the private beta waitlist">
       <div className="form__grid">
-        <Field label="Full name" required>
-          <input
-            type="text"
-            name="name"
-            required
-            maxLength={120}
-            value={name}
-            onChange={(event) => setName(event.target.value)}
-            placeholder="Jane Carter"
-            autoComplete="name"
-          />
-        </Field>
-
-        <Field label="Email address" required>
-          <input
-            type="email"
-            name="email"
-            required
-            value={email}
-            onChange={(event) => setEmail(event.target.value)}
-            placeholder="you@production.co.uk"
-            autoComplete="email"
-          />
-        </Field>
-
         <fieldset className="field field--full">
-          <legend className="field__lbl">
-            <span>
-              I am a
-              <i className="field__req" aria-hidden="true">
-                *
-              </i>
-            </span>
-          </legend>
-
+          <legend className="field__lbl">Which best describes you?</legend>
           <div className="roles">
-            {ROLE_OPTIONS.map((option) => (
-              <label
-                key={option.value}
-                className={`role${role === option.value ? " role--on" : ""}`}
-              >
-                <input
-                  type="radio"
-                  name="role"
-                  value={option.value}
-                  required
-                  checked={role === option.value}
-                  onChange={() => {
-                    setRole(option.value);
-                    if (option.value !== "OTHER") {
-                      setRoleOther("");
-                    }
-                  }}
-                />
+            {roles.map(([value, title, detail]) => (
+              <label key={value} className={`role${role === value ? " role--on" : ""}`}>
+                <input type="radio" name="role" value={value} required checked={role === value} onChange={() => select(value)} />
                 <span className="role__check" aria-hidden="true" />
                 <span className="role__label">
-                  <b>{WAITLIST_ROLE_LABEL[option.value]}</b>
-                  <em>{option.description}</em>
+                  <b>{title}</b>
+                  <em className="text-sm text-ink-muted">{detail}</em>
                 </span>
               </label>
             ))}
           </div>
-
-          {role === "OTHER" && (
-            <div className="roleother">
-              <label className="roleother__lbl" htmlFor="roleOther">
-                <span>
-                  Tell us how you&apos;re connected to marshal hiring
-                  <i className="field__req" aria-hidden="true">
-                    *
-                  </i>
-                </span>
-                <span className="mono field__hint">required</span>
-              </label>
-              <input
-                id="roleOther"
-                type="text"
-                name="roleOther"
-                required
-                maxLength={120}
-                value={roleOther}
-                onChange={(event) => setRoleOther(event.target.value)}
-                placeholder="e.g. AD, production coordinator, agency, supplier"
-              />
-            </div>
-          )}
         </fieldset>
-
-        <Field label="Company or production" hint="optional">
-          <input
-            type="text"
-            name="company"
-            maxLength={120}
-            placeholder="e.g. Riverside Pictures"
-            autoComplete="organization"
-          />
-        </Field>
-
-        <Field label="Region or base" hint="optional">
-          <input
-            type="text"
-            name="location"
-            maxLength={120}
-            placeholder="e.g. London / SE"
-          />
-        </Field>
-
-        <Field label="Anything else worth knowing" hint="optional" full>
-          <textarea
-            name="note"
-            rows={3}
-            maxLength={1000}
-            placeholder="Shift volume, regions you cover, what would make this useful for you..."
-          />
-        </Field>
+        <label className="field field--full">
+          <span className="field__lbl">Email address</span>
+          <input type="email" name="email" required maxLength={254} placeholder="you@example.co.uk"
+            autoComplete="email" autoCapitalize="none" spellCheck={false} />
+        </label>
       </div>
-
+      {state?.error && <p role="alert" className="form__error mt-3">{state.error}</p>}
       <div className="form__foot">
-        <SubmitButton disabled={!canSubmit} />
-        <p className="mono form__legal">
-          By joining, you agree to a single confirmation email and one update
-          when beta places open for your role. You can leave through <a href="/support">Support</a>. Read our <a href="/privacy">privacy notice</a>.
+        <p className="form__legal">
+          We’ll email you a link to confirm your request. Once confirmed, you’ll get one update when places open for your role.
+          You can leave using the same link. <a className="underline" href="/privacy#waitlist">Privacy notice</a>
         </p>
+        <JoinButton />
       </div>
     </form>
-  );
-}
-
-function Field({
-  label,
-  hint,
-  required,
-  full,
-  children,
-}: {
-  label: string;
-  hint?: string;
-  required?: boolean;
-  full?: boolean;
-  children: React.ReactNode;
-}) {
-  return (
-    <label className={`field${full ? " field--full" : ""}`}>
-      <span className="field__lbl">
-        <span>
-          {label}
-          {required && (
-            <i className="field__req" aria-hidden="true">
-              *
-            </i>
-          )}
-        </span>
-        {hint && <span className="mono field__hint">{hint}</span>}
-      </span>
-      {children}
-    </label>
   );
 }

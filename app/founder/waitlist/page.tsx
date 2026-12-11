@@ -1,3 +1,4 @@
+import { waitlistSource } from "@/lib/waitlist-access";
 import { Pagination, pageNumber, pageSize } from "@/components/Pagination";
 import { requireFounder } from "@/lib/access";
 import { prisma } from "@/lib/db";
@@ -24,13 +25,18 @@ export default async function FounderWaitlistPage({ searchParams }: { searchPara
     take: pageSize, skip: (page - 1) * pageSize,
   });
 
-  const newCount = await prisma.waitlistEntry.count({ where: { status: "NEW" } });
+  const current = { source: waitlistSource, withdrawnAt: null };
+  const [roles, awaiting] = await Promise.all([
+    prisma.waitlistEntry.groupBy({ by: ["role"], where: { ...current, consentToContact: true }, _count: true }),
+    prisma.waitlistEntry.count({ where: { ...current, consentToContact: false } }),
+  ]);
+  const count = (role: string) => roles.find(row => row.role === role)?._count ?? 0;
 
   return (
     <div>
       <PageHeader
         title="Early access waitlist"
-        subtitle={`${newCount} new / ${total} total. Demand capture only - no automated approval.`}
+        subtitle={`Confirmed for one update · ${count("MANAGER")} managers · ${count("MARSHAL")} marshals · ${count("OTHER")} other. Awaiting confirmation · ${awaiting}.`}
       />
       <Card>
         <div className="overflow-x-auto">
@@ -86,9 +92,9 @@ export default async function FounderWaitlistPage({ searchParams }: { searchPara
                       {e.createdAt.toLocaleString("en-GB")}
                     </td>
                     <td className="py-2 pr-4 font-medium text-ink">
-                      {e.name}
+                      {e.name || "—"}
                     </td>
-                    <td className="py-2 pr-4 text-ink-muted">{e.email}</td>
+                    <td className="py-2 pr-4 text-ink-muted">{e.withdrawnAt && e.source === waitlistSource ? "Withdrawn" : e.email}</td>
                     <td className="py-2 pr-4 text-ink-muted">
                       {WAITLIST_ROLE_LABEL[e.role as WaitlistRole] ?? e.role}
                     </td>
@@ -105,8 +111,9 @@ export default async function FounderWaitlistPage({ searchParams }: { searchPara
                     </td>
                     <td className="py-2">
                       <span className="rounded-full bg-surface-sunken px-2 py-0.5 text-xs text-ink-muted">
-                        {WAITLIST_STATUS_LABEL[e.status as WaitlistStatus] ??
-                          e.status}
+                        {e.source === waitlistSource && !e.withdrawnAt
+                          ? (e.consentToContact ? "Confirmed" : "Awaiting confirmation")
+                          : (WAITLIST_STATUS_LABEL[e.status as WaitlistStatus] ?? e.status)}
                       </span>
                     </td>
                   </tr>

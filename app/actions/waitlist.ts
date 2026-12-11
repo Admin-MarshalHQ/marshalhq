@@ -1,7 +1,9 @@
 "use server";
 
 import { countEvent } from "@/lib/product-analytics";
-import { intakeHeld } from "@/lib/intake";
+import { waitlistOpen } from "@/lib/intake";
+import { suppressedAddress, waitlistId, waitlistSource } from "@/lib/waitlist-access";
+import { revalidatePath } from "next/cache";
 
 import { redirect } from "next/navigation";
 import { prisma } from "@/lib/db";
@@ -19,63 +21,17 @@ export async function submitWaitlistEntryAction(
   _prev: ActionState,
   formData: FormData,
 ): Promise<ActionState> {
-  if (intakeHeld()) return { error: "New waitlist entries are paused." };
-  const get = (k: string) => {
-    const v = formData.get(k);
-    return v == null ? "" : String(v);
-  };
-
+  if (!waitlistOpen()) return { error: "New waitlist entries are paused." };
   const parsed = WaitlistEntrySchema.safeParse({
-    name: get("name"),
-    email: get("email"),
-    role: get("role"),
-    roleOther: get("roleOther"),
-    company: get("company"),
-    location: get("location"),
-    note: get("note"),
-    managerRole: get("managerRole"),
-    expectedNeed: get("expectedNeed"),
-    marshalExperience: get("marshalExperience"),
-    availability: get("availability"),
+    email: formData.get("email"), role: formData.get("role"),
   });
-
-  if (!parsed.success) {
-    console.error("[waitlist] validation failed", {
-      issues: parsed.error.issues.map((i) => ({
-        path: i.path,
-        message: i.message,
-      })),
-    });
-    return { error: parsed.error.issues[0]?.message ?? "Invalid input" };
-  }
-
+  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? "Check your email and role." };
   const v = parsed.data;
-  const company = (v.company || v.managerRole || "").trim();
-  const location = (v.location || "").trim();
-  const roleOther = (v.roleOther || "").trim();
-  const note = (v.note || "").trim();
-  const noteForStorage = roleOther
-    ? `Connection: ${roleOther}${note ? `\n\n${note}` : ""}`
-    : note;
-  const isManager = v.role === "MANAGER";
-  const isMarshal = v.role === "MARSHAL";
-
-  // The existing table has a legacy managerRole free-text column. For the
-  // public waitlist it stores the optional company/production field so we can
-  // avoid a database migration for a lightweight demand-capture page.
+  // The original columns are required by the historic schema. Never accept
+  // or retain names, free text or consent flags supplied by a public client.
   const data = {
-    name: v.name,
-    email: v.email,
-    role: v.role,
-    location,
-    note: noteForStorage,
-    consentToContact: false,
-    managerRole: company || null,
-    expectedNeed: isManager && v.expectedNeed ? v.expectedNeed : null,
-    marshalExperience:
-      isMarshal && v.marshalExperience ? v.marshalExperience : null,
-    availability: isMarshal && v.availability ? v.availability : null,
-    source: "homepage:confirmation-and-one-role-update:v1",
+    email: v.email, role: v.role, name: "", location: "", note: "",
+    consentToContact: false, source: waitlistSource,
   };
 
   let createdId: string;
@@ -84,13 +40,16 @@ export async function submitWaitlistEntryAction(
   try {
     const created = await prisma.$transaction(async tx => {
       await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${"waitlist:" + v.email}, 0))`;
-      const withdrawn = await tx.waitlistEntry.count({ where: { email: { equals: v.email, mode: "insensitive" }, withdrawnAt: { not: null } } });
+      const withdrawn = await tx.waitlistEntry.count({ where: {
+        withdrawnAt: { not: null },
+        OR: [{ email: { equals: v.email, mode: "insensitive" } }, { email: suppressedAddress(v.email) }],
+      } });
       if (withdrawn) return null;
-      const exists = await tx.waitlistEntry.findFirst({ where: { email: v.email, role: v.role }, select: { id: true, delivery: { select: { id: true } } } });
+      const exists = await tx.waitlistEntry.findFirst({ where: { email: { equals: v.email, mode: "insensitive" }, role: v.role }, select: { id: true, source: true, delivery: { select: { id: true } } } });
       if (exists) {
         // Historical confirmations have no trustworthy dispatch status.
         // Only retry tracked deliveries, never replay the historical list.
-        deliveryId = exists.delivery?.id;
+        if (exists.source === waitlistSource) deliveryId = exists.delivery?.id;
         return null;
       }
       const entry = await tx.waitlistEntry.create({ data });
@@ -117,7 +76,6 @@ export async function submitWaitlistEntryAction(
       }).then((result) => {
         if (!result.ok) {
           console.error("[waitlist] founder notification failed", {
-            entryId: createdId,
             reason: result.reason,
           });
         }
@@ -127,4 +85,54 @@ export async function submitWaitlistEntryAction(
   await Promise.allSettled([founderNotify, countEvent("waitlist_entry_created")]);
 
   redirect("/early-access/thanks");
+}
+
+export type WaitlistResult = "confirmed" | "withdrawn" | "invalid" | "retry" | null;
+
+// Deliberate POST only. Email previewers, link scanners and page refreshes
+// cannot confirm a request or take anyone off the list.
+export async function manageWaitlistAction(_previous: WaitlistResult, form: FormData): Promise<WaitlistResult> {
+  const id = waitlistId(form.get("proof"));
+  const choice = form.get("choice");
+  if (!id || (choice !== "confirm" && choice !== "leave")) return "invalid";
+  let result: WaitlistResult;
+  try {
+    result = await prisma.$transaction(async tx => {
+      const entry = await tx.waitlistEntry.findFirst({
+        where: { id, source: waitlistSource }, select: { email: true, withdrawnAt: true },
+      });
+      if (!entry) return "invalid" as const;
+      if (entry.withdrawnAt) return "withdrawn" as const;
+      const email = entry.email;
+      await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${"waitlist:" + email}, 0))`;
+      if (choice === "confirm") {
+        const updated = await tx.waitlistEntry.updateMany({
+          where: { id, email, source: waitlistSource, withdrawnAt: null },
+          data: { consentToContact: true },
+        });
+        return updated.count ? "confirmed" as const : "withdrawn" as const;
+      }
+      const entries = await tx.waitlistEntry.findMany({
+        where: { email: { equals: email, mode: "insensitive" }, withdrawnAt: null },
+        select: { id: true, source: true },
+      });
+      const ids = entries.map(row => row.id);
+      // Match the existing founder withdrawal policy across roles. Preserve
+      // the older support history, never rewrite an older opt-out decision.
+      await tx.waitlistEntry.updateMany({
+        where: { id: { in: ids }, withdrawnAt: null },
+        data: { status: "WITHDRAWN", withdrawnAt: new Date(), consentToContact: false },
+      });
+      await tx.waitlistEntry.updateMany({
+        where: { id: { in: ids }, source: waitlistSource },
+        data: { email: suppressedAddress(email) },
+      });
+      await tx.mailDelivery.deleteMany({ where: { waitlistId: { in: ids }, sentAt: null } });
+      return "withdrawn" as const;
+    });
+  } catch {
+    return "retry";
+  }
+  revalidatePath("/founder/waitlist");
+  return result;
 }

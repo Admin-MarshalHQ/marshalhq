@@ -1,5 +1,13 @@
 # Setru privacy notice: publication gates
 
+## 11 December 2026 · Waitlist open by founder decision
+
+The founder authorised public email collection for the waitlist despite outstanding hosting and support evidence. Those checks remain open. The production form takes email and role only. Confirmation covers one role update. The private link can also stop contact across roles. Earlier entries keep their original scope. Account registration, pilot admission and hiring have separate controls.
+
+To pause new requests, set SETRU_WAITLIST_PAUSED=1 on production and redeploy. Check the homepage and /waitlist. Existing links must continue to accept withdrawals. Preview builds stay closed. No database migration is needed.
+
+## Previous position and outstanding checks
+
 The public pages describe development use, existing records, the synthetic demo and Support. The prospective intake notice remains a preview-only draft. New waitlist entries and registrations are held at the page and server action before validation, persistence or mail. Existing accounts, recovery, rights requests and the demo remain accessible. This change neither deletes records nor authorises real hiring.
 
 For local fixture tests only, SETRU_FIXTURE_INTAKE=1 exercises the original intake flows. Hosted previews and production builds refuse this switch. Use SETRU_PRIVACY_REVIEW=1 in local development or a protected preview to inspect the prospective notice. Review and approve each intake route separately before reopening it.

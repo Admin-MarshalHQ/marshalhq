@@ -10,7 +10,7 @@ export default function SignupPage({searchParams}: {searchParams: {role?: string
   if (intakeHeld()) {
     return <div className="mx-auto max-w-md">
       <PageHeader title="Registration is paused" subtitle="Explore Setru with sample shifts and profiles. No account is needed." />
-      <Card><Link className="underline" href="/demo">View demo</Link> · <Link className="underline" href="/login">Log in to an existing account</Link></Card>
+      <Card><Link className="underline" href="/waitlist">Waitlist</Link> · <Link className="underline" href="/demo">View demo</Link> · <Link className="underline" href="/login">Log in to an existing account</Link></Card>
     </div>;
   }
   return (
