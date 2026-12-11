@@ -7,7 +7,7 @@ permissions:
   contents: read
 concurrency:
   group: iphone-${{ github.ref }}
-  cancel-in-progress: false
+  cancel-in-progress: true
 jobs:
   ios:
     runs-on: macos-26
@@ -19,14 +19,29 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-      - run: xcodebuild -version && swift test
-      - name: Build and launch on an iPhone simulator
-        run: bash simulator.sh --test
-      - name: Keep the synthetic dashboard screenshot
+      - name: Test the booking rules
+        run: xcodebuild -version && swift test
+      - name: Compile the native app and interface tests
+        timeout-minutes: 5
+        run: bash simulator.sh --build
+      - name: Apply and book in the iPhone simulator
+        timeout-minutes: 5
+        run: bash simulator.sh --run-tests
+      - name: Extract the sample screenshots
+        if: always() && hashFiles('ios/UITests/**') != ''
+        run: |
+          out="$RUNNER_TEMP/Setru"
+          if [[ -d "$out/Booking.xcresult" ]]; then
+            xcrun xcresulttool export attachments --path "$out/Booking.xcresult" --output-path "$out/screens"
+          fi
+      - name: Keep the synthetic simulator screens
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: Setru-iPhone-dashboard
-          path: ${{ runner.temp }}/Setru/dashboard.png
+          name: Setru-iPhone-screens
+          path: |
+            ${{ runner.temp }}/Setru/screens/*.png
+            ${{ runner.temp }}/Setru/screens/*.jpg
+            ${{ runner.temp }}/Setru/screens/*.jpeg
           if-no-files-found: ignore
           retention-days: 7
