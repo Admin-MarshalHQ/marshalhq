@@ -1,3 +1,4 @@
+import { waitlistSource } from "@/lib/waitlist-access";
 import { scheduleShiftRetry } from "@/lib/shift-mail-retry";
 import { hasOpenSlot } from "@/lib/capacity";
 import { isStandbyNotice, notificationInboxText } from "@/lib/copy";
@@ -126,7 +127,7 @@ export async function dispatchDelivery(id: string, retryNow = false) {
   const message = notice && copy ? {
     to: notice.user.email, subject: copy.subject,
     body: copy.body + (recordLink ? "\n\n" + new URL(recordLink, origin).href : ""),
-  } : entry ? { to: entry.email, ...waitlistConfirmationEmail(entry.role as "MANAGER" | "MARSHAL" | "OTHER") } : null;
+  } : entry ? { to: entry.email, ...waitlistConfirmationEmail(entry.role as "MANAGER" | "MARSHAL" | "OTHER", entry.source === waitlistSource ? entry.id : undefined) } : null;
   if (!message) throw new Error("Email job has no recipient");
   const result = await sendEmail({ ...message, idempotencyKey: "setru-" + id });
   const delay = Math.min(3600000, 30000 * 2 ** Math.min(job.attempts - 1, 7));

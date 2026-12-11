@@ -1,3 +1,4 @@
+import { waitlistProof } from "./waitlist-access";
 import { WAITLIST_NEXT_STEP } from "./copy";
 import { WAITLIST_ROLE_LABEL, type WaitlistRole } from "./types";
 
@@ -5,20 +6,22 @@ import { WAITLIST_ROLE_LABEL, type WaitlistRole } from "./types";
 const supportUrl = "https://setru.co.uk/support";
 const privacyUrl = "https://setru.co.uk/privacy";
 
-export function waitlistConfirmationEmail(role: WaitlistRole) {
-  const subject = "We received your Setru waitlist request";
-  const headline = "You’re on the waitlist";
+export function waitlistConfirmationEmail(role: WaitlistRole, id?: string) {
+  const url = id ? "https://setru.co.uk/waitlist/manage#" + waitlistProof(id) : null;
+  const next = url ? "Use the link to confirm your email or leave the waitlist. Once confirmed, we’ll send one update when private beta places open for your role." : WAITLIST_NEXT_STEP;
+  const subject = url ? "Confirm your Setru waitlist request" : "We received your Setru waitlist request";
+  const headline = url ? "Confirm your email" : "You’re on the waitlist";
   const introduction = "Thanks for joining Setru, the staffing platform for UK film and TV location teams.";
   // Only the validated role label is included; don't echo free-text form fields.
   const roleLabel = WAITLIST_ROLE_LABEL[role];
   const status = "We’ve saved your request. This isn’t an account or an invitation to the private beta yet.";
-  const help = "To update or remove your request, use Setru support.";
+  const help = url ? "Keep this private link to leave later. Need help? Contact Setru support." : "To update or remove your request, use Setru support.";
 
   const body = [
     headline,
     `${introduction}\n\nRole submitted: ${roleLabel}`,
     status,
-    WAITLIST_NEXT_STEP,
+    url ? `${next}\n\nConfirm or leave the waitlist\n${url}` : next,
     `${help}\nSupport: ${supportUrl}\nPrivacy: ${privacyUrl}`,
     "The Setru team",
   ].join("\n\n");
@@ -40,7 +43,8 @@ export function waitlistConfirmationEmail(role: WaitlistRole) {
 <p style="margin:0 0 16px;">${introduction}</p>
 <p style="margin:0 0 16px;padding:12px 14px;background:#FFF0EA;color:#0F172A;border-radius:8px;"><strong>Role submitted:</strong> ${roleLabel}</p>
 <p style="margin:0 0 12px;">${status}</p>
-<p style="margin:0 0 20px;">${WAITLIST_NEXT_STEP}</p>
+<p style="margin:0 0 20px;">${next}</p>
+${url ? `<p style="margin:0 0 24px;"><a href="${url}" style="display:inline-block;padding:14px 18px;border-radius:9px;background:#0F172A;color:#FFFFFF;text-decoration:none;font-weight:bold;">Confirm or leave the waitlist</a></p>` : ""}
 <p style="margin:0;">The Setru team</p>
 </td></tr>
 <tr><td style="padding:16px 24px 20px;border-top:1px solid #E7E3E0;color:#475569;font-size:14px;line-height:22px;">

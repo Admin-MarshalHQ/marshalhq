@@ -1,4 +1,4 @@
-import { intakeHeld } from "@/lib/intake";
+import { waitlistOpen } from "@/lib/intake";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
@@ -7,8 +7,7 @@ import { BrandLogo } from "@/components/BrandLogo";
 import { Icon } from "@/components/Icon";
 import { ButtonLink } from "@/components/ui";
 import { Audience, ExampleShift, HiringProcess, WhySetru } from "@/components/landing/HomeSections";
-import { WAITLIST_NEXT_STEP } from "@/lib/copy";
-import EarlyAccessForm from "./early-access/EarlyAccessForm";
+import Waitlist from "./early-access/Waitlist";
 import "./home.css";
 
 const title = "Setru | Location marshal hiring for UK film and TV";
@@ -38,6 +37,7 @@ const navigation = [
 
 export default async function Landing() {
   const session = await auth();
+  const open = waitlistOpen();
   if (session?.user?.id) {
     if (session.user.role === "MANAGER") redirect("/manager");
     if (session.user.role === "MARSHAL") redirect("/marshal");
@@ -55,9 +55,9 @@ export default async function Landing() {
           </nav>
           <div className="home-header-actions">
             <Link href="/login" className="shell-link">Log in</Link>
-            <ButtonLink href="/demo" className="home-nav-waitlist">
-              <span className="hidden sm:inline">View demo</span>
-              <span className="sm:hidden">Demo</span>
+            <ButtonLink href={open ? "/waitlist" : "/demo"} className="home-nav-waitlist">
+              <span className="hidden sm:inline">{open ? "Join the waitlist" : "View demo"}</span>
+              <span className="sm:hidden">{open ? "Join waitlist" : "Demo"}</span>
             </ButtonLink>
             <details className="home-mobile-menu">
               <summary className="shell-icon list-none" aria-label="About Setru menu">
@@ -83,7 +83,7 @@ export default async function Landing() {
               <ButtonLink href="/demo">
                 View demo <Icon name="arrow" className="size-4 shrink-0" />
               </ButtonLink>
-              <a href="#waitlist" className="home-text-link">Private beta access</a>
+              <a href="#waitlist" className="home-text-link">{open ? "Join the waitlist" : "Private beta access"}</a>
             </div>
           </div>
           <ExampleShift />
@@ -96,11 +96,7 @@ export default async function Landing() {
 
       <section id="waitlist" tabIndex={-1} className="home-section border-t border-line bg-coral-soft" aria-labelledby="waitlist-heading">
         <div className="marketing-width !max-w-3xl">
-          <h2 id="waitlist-heading" className="text-2xl font-bold tracking-tight sm:text-3xl">Private beta access</h2>
-          {intakeHeld() ? <p className="mt-2 text-ink-muted">
-            New waitlist entries and registrations are paused. If you have already joined, you can
-            ask to leave or update your details through <Link className="underline" href="/support">Support</Link>.
-          </p> : <><p className="mt-2 text-ink-muted">{WAITLIST_NEXT_STEP}</p><EarlyAccessForm /></>}
+          <Waitlist />
         </div>
       </section>
     </div>

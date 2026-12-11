@@ -74,7 +74,7 @@ async function startApp(open, covered = true, failBooking = false) {
   app = spawn(process.execPath, [...launch, '--hostname', '127.0.0.1', '--port', new URL(env.APP_BASE_URL).port], {
     env: {
       ...env,
-      ...(compiled && { RESEND_API_KEY: 'setru-qa-local', SETRU_QA_OUTAGE: failBooking ? '1' : '0' }),
+      ...(compiled && { RESEND_API_KEY: 'setru-qa-local', SETRU_QA_WAITLIST: '1', SETRU_QA_OUTAGE: failBooking ? '1' : '0' }),
       SETRU_PRIVATE_PILOT_ADMISSION: open ? '1' : '0',
       SETRU_PRIVATE_PILOT_COVER_UNTIL: covered ? env.SETRU_PRIVATE_PILOT_COVER_UNTIL : '2020-01-01T00:00:00Z',
     },

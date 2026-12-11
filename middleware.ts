@@ -27,6 +27,8 @@ const accountMiddleware = auth((req) => {
     path === "/rules" ||
     path === "/support" ||
     path === "/support/thanks" ||
+    path === "/waitlist" ||
+    path === "/waitlist/manage" ||
     path === "/early-access" ||
     path === "/early-access/thanks" ||
     path === "/forgot" ||
