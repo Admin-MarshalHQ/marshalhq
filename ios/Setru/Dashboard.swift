@@ -16,7 +16,7 @@ struct Dashboard: View {
         }
         VStack(alignment: .leading, spacing: 5) {
             Text(session.manager ? "Production dashboard" : "Welcome back, Alex")
-                .font(.largeTitle.bold()).tracking(-1.2)
+                .font(.largeTitle.bold()).tracking(-0.3)
             Text(session.manager ? "Kestrel Yard Locations · Sample data" : "Sample data · All times in London")
                 .font(.subheadline).foregroundStyle(.secondary)
         }

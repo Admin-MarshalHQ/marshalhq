@@ -85,6 +85,7 @@ struct River: View {
                     context.fill(Path(CGRect(x: x + 5, y: 80 - height, width: 4, height: 3)), with: .color(.orange.opacity(0.8)))
                 }
             }
+            context.fill(Path(CGRect(x: 0, y: 84, width: 184, height: 40)), with: .color(Brand.navy))
             for i in 0..<9 {
                 let length = CGFloat(34 - i * 3)
                 let x = 109 - length / 2 + (i.isMultiple(of: 2) ? 6 : -5)

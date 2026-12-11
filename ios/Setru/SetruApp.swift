@@ -90,6 +90,7 @@ struct Workspace: View {
             TimelineView(.periodic(from: .now, by: 60)) { time in
                 ScrollView {
                     VStack(alignment: .leading, spacing: 18) {
+                        header
                         if tab == 0 {
                             Dashboard(session: session, now: time.date, post: { posting = true })
                         } else {
@@ -117,38 +118,44 @@ struct Workspace: View {
             .navigationDestination(for: String.self) { id in
                 if let shift = session.board.shifts.first(where: { $0.id == id }) {
                     ShiftDetail(session: session, shift: shift)
+                        .toolbar(.visible, for: .navigationBar)
                 } else {
                     ContentUnavailableView("Shift unavailable", systemImage: "calendar")
                 }
             }
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .topBarLeading) {
-                    HStack(spacing: 5) {
-                        Image("Radio").resizable().scaledToFit().frame(width: 21, height: 27)
-                            .padding(4).background(Brand.cream, in: RoundedRectangle(cornerRadius: 8))
-                        Text("Setru").font(.title2.weight(.heavy)).tracking(-1)
-                    }
-                    .accessibilityElement(children: .combine)
-                }
-                ToolbarItem(placement: .topBarTrailing) {
-                    Menu {
-                        Button("Marshal view", systemImage: "person") { switchTo(.marshal) }
-                        Button("Manager view", systemImage: "person.2") { switchTo(.manager) }
-                        Divider()
-                        Button("Reset demo", systemImage: "arrow.counterclockwise", role: .destructive) {
-                            resetPrompt = true
-                        }
-                    } label: {
-                        HStack(spacing: 4) {
-                            Text("\(session.role.rawValue) demo").font(.subheadline.weight(.semibold))
-                            Image(systemName: "chevron.down").font(.caption2.bold())
-                        }
-                    }
-                    .accessibilityHint("Switch between the two sample roles or reset the demo")
-                    .accessibilityIdentifier("demoMenu")
-                }
+            .toolbar(.hidden, for: .navigationBar)
+        }
+    }
+
+    private var header: some View {
+        HStack(spacing: 10) {
+            HStack(spacing: 7) {
+                Image("Radio").resizable().scaledToFit().frame(width: 23, height: 32)
+                    .padding(4).background(Brand.cream, in: RoundedRectangle(cornerRadius: 8))
+                Text("Setru").font(.title.weight(.heavy)).tracking(-0.6)
             }
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel("Setru")
+            Spacer(minLength: 2)
+            Menu {
+                Button("Marshal view", systemImage: "person") { switchTo(.marshal) }
+                Button("Manager view", systemImage: "person.2") { switchTo(.manager) }
+                Divider()
+                Button("Reset demo", systemImage: "arrow.counterclockwise", role: .destructive) {
+                    resetPrompt = true
+                }
+            } label: {
+                HStack(spacing: 6) {
+                    Text("\(session.role.rawValue) demo").font(.subheadline.weight(.semibold))
+                    Image(systemName: "chevron.down").font(.caption2.bold())
+                }
+                .padding(.horizontal, 14).padding(.vertical, 8)
+                .frame(minHeight: 44)
+                .background(Color(uiColor: .secondarySystemGroupedBackground), in: Capsule())
+                .overlay(Capsule().stroke(.primary.opacity(0.09), lineWidth: 1))
+            }
+            .accessibilityHint("Switch between the two sample roles or reset the demo")
+            .accessibilityIdentifier("demoMenu")
         }
     }
 

@@ -41,14 +41,15 @@ jobs:
         timeout-minutes: 10
         run: bash simulator.sh --run-tests
       - name: Extract the sample screenshots
-        if: always() && hashFiles('ios/UITests/**') != ''
+        if: ${{ !cancelled() }}
+        timeout-minutes: 2
         run: |
           out="$RUNNER_TEMP/Setru"
-          if [[ -d "$out/Booking.xcresult" ]]; then
+          if [[ -f "$out/Booking.xcresult/Info.plist" ]]; then
             xcrun xcresulttool export attachments --path "$out/Booking.xcresult" --output-path "$out/screens"
           fi
       - name: Keep the synthetic simulator screens
-        if: always()
+        if: ${{ !cancelled() }}
         uses: actions/upload-artifact@v7.0.2
         with:
           name: Setru-iPhone-screens
