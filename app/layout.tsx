@@ -1,5 +1,6 @@
 import { isPilotParticipant } from "@/lib/pilot-participant";
 import "./globals.css";
+import { SkipToContent } from "@/components/SkipToContent";
 import type { Metadata, Viewport } from "next";
 import Link from "next/link";
 import localFont from "next/font/local";
@@ -67,7 +68,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   return (
     <html lang="en-GB">
       <body className={`${inter.variable} ${fraunces.variable}`}>
-        <a className="skip-link skip-link--app" href="#main-content">Skip to content</a>
+        <SkipToContent />
         <a className="skip-link skip-link--home" href="#hero-heading">Skip to content</a>
         <header className="mhq-app-header">
           <div className="shell-width flex min-h-16 flex-wrap items-center justify-between gap-x-2">

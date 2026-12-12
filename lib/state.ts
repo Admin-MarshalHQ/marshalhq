@@ -17,8 +17,12 @@ export const APPLICATION_TRANSITIONS: Record<
   ApplicationStatus,
   ApplicationStatus[]
 > = {
-  APPLIED: ["ACCEPTED", "REJECTED", "WITHDRAWN"],
-  ACCEPTED: ["WITHDRAWN", "PRODUCTION_CANCELLED"],
+  APPLIED: ["ACCEPTED", "REJECTED", "WITHDRAWN", "RECRUITMENT_ENDED", "SHIFT_ENDED"],
+  ACCEPTED: ["MARSHAL_DROPOUT", "MANAGER_REPORTED_DROPOUT", "PRODUCTION_CANCELLED"],
+  RECRUITMENT_ENDED: [],
+  SHIFT_ENDED: [],
+  MARSHAL_DROPOUT: [],
+  MANAGER_REPORTED_DROPOUT: [],
   PRODUCTION_CANCELLED: [],
   REJECTED: [],
   WITHDRAWN: [],
@@ -178,6 +182,10 @@ export const APPLICATION_STATUS_LABEL: Record<ApplicationStatus, string> = {
   ACCEPTED: "Accepted",
   REJECTED: "Rejected",
   WITHDRAWN: "No longer active",
+  RECRUITMENT_ENDED: "Recruitment closed",
+  SHIFT_ENDED: "Shift ended",
+  MARSHAL_DROPOUT: "Marshal withdrew",
+  MANAGER_REPORTED_DROPOUT: "Manager reported dropout",
   PRODUCTION_CANCELLED: "Cancelled by production",
 };
 
@@ -211,7 +219,7 @@ export function isLimitedAvailability(availability: string): boolean {
 // The trust model splits withdrawal into three outcomes so the marshal sees
 // a single, calm message and the database is never partially mutated:
 //
-//   "allowed"   — proceed with the WITHDRAWN transition (and reopen the shift
+//   "allowed"   — record the withdrawal or dropout (and reopen the shift
 //                 if the app was ACCEPTED before start time).
 //   "committed" — the shift has reached an operational commitment stage.
 //                 Self-service withdrawal is refused; the user is routed to

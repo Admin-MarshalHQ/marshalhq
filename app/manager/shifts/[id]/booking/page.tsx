@@ -5,6 +5,7 @@ import { marshalApplicationOutcome } from "@/lib/application-outcome";
 import { notFound } from "next/navigation";
 import { requireRole } from "@/lib/access";
 import { prisma } from "@/lib/db";
+import { currentClearance, hiringHeld } from "@/lib/hiring-status";
 import {
   Alert,
   Card,
@@ -35,6 +36,7 @@ export default async function BookingPage({
     where: { id: params.id },
   });
   if (!shift || shift.managerId !== user.id) notFound();
+  const held = hiringHeld(shift, await currentClearance());
 
   const canSeeContact =
     shift.status === "OPEN" ||
@@ -49,7 +51,7 @@ export default async function BookingPage({
           kicker="Booking"
           back={{ href: `/manager/shifts/${shift.id}`, label: "Back to shift" }}
           title={shift.productionName}
-          action={<ShiftStatusBadge status={shift.status} />}
+          action={<ShiftStatusBadge status={shift.status} held={held} />}
         />
         <Alert tone="warn">
           {shift.status === "CLOSED"
@@ -101,7 +103,7 @@ export default async function BookingPage({
           shift.dailyStartTime,
           shift.dailyEndTime,
         )}
-        action={<ShiftStatusBadge status={shift.status} />}
+        action={<ShiftStatusBadge status={shift.status} held={held} />}
       />
 
       <ShiftEmailStatus shiftId={shift.id} />
@@ -154,7 +156,7 @@ export default async function BookingPage({
                 {review.comment && <p className="whitespace-pre-wrap text-sm text-ink">{review.comment}</p>}
               </div>
             ))}
-            {reviewSubjects.length > 0 && <ReviewForm shiftId={shift.id} subjectLabel={reviewSubjects[0].label}
+            {reviewSubjects.length > 0 && <ReviewForm key={reviewSubjects.map(subject => subject.id).join(":")} shiftId={shift.id} subjectLabel={reviewSubjects[0].label}
               marshalId={reviewSubjects[0].id} subjects={reviewSubjects} />}
           </Card>
         </div>

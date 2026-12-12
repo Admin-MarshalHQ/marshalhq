@@ -1,5 +1,5 @@
 import { disputedRelease } from "./attendance";
-import { beforeCall } from "./state";
+import { beforeCall, hasShiftEnded, type Schedule } from "./state";
 
 const outcomes = {
   received: {
@@ -8,7 +8,7 @@ const outcomes = {
     detail: "The manager can review your application. Check here for the outcome.",
   },
   paused: {
-    label: "Application received",
+    label: "Hiring on hold",
     tone: "accent",
     detail: "Hiring for this shift is paused. Check here for updates.",
   },
@@ -21,6 +21,26 @@ const outcomes = {
     label: "Shift filled",
     tone: "booked",
     detail: "Your application can be reviewed again if a place reopens.",
+  },
+  awaitingAttendance: {
+    label: "Attendance pending",
+    tone: "neutral",
+    detail: "Your last call has ended. Attendance is awaiting confirmation.",
+  },
+  recruitmentEnded: {
+    label: "Recruitment closed",
+    tone: "neutral",
+    detail: "Recruitment ended before you were booked. Your application closed automatically.",
+  },
+  managerDropout: {
+    label: "Manager reported a dropout",
+    tone: "neutral",
+    detail: "The manager reported that you could no longer attend. Contact Setru support if this is incorrect.",
+  },
+  marshalDropout: {
+    label: "You dropped out",
+    tone: "neutral",
+    detail: "You gave up your booking before the first call. The manager was notified.",
   },
   completed: {
     label: "Completed",
@@ -61,13 +81,16 @@ const outcomes = {
 
 export function marshalApplicationOutcome(
   status: string,
-  shift: { status: string; paused: boolean; startDate: Date; dailyStartTime: string },
+  shift: Schedule & { status: string; paused: boolean; hiringHeld?: boolean },
   attendance?: string | null,
   now = new Date(),
 ) {
-  // Closing a shift stores cancellations as WITHDRAWN and pending closures
-  // as REJECTED. Those same states can predate a closure, so use the known
-  // shift outcome without attributing an action to the marshal or manager.
+  // Keep the actual decision visible even when the rest of the shift closes.
+  // Do not infer the reporter from a legacy WITHDRAWN row.
+  if (status === "MANAGER_REPORTED_DROPOUT") return outcomes.managerDropout;
+  if (status === "MARSHAL_DROPOUT") return outcomes.marshalDropout;
+  if (status === "RECRUITMENT_ENDED") return outcomes.recruitmentEnded;
+  if (status === "SHIFT_ENDED") return outcomes.shiftCompleted;
   if (status === "ACCEPTED" && attendance === disputedRelease) return { label: "Call release under review", tone: "neutral", detail: "Setru is checking the release date. This booking’s completion and reviews are on hold. Contact Support about the disputed calls." } as const;
   if (status === "PRODUCTION_CANCELLED") return { label: "Cancelled by production", tone: "neutral", detail: "Production cancelled your booking. This has no attendance or reliability effect." } as const;
   if (shift.status === "CLOSED") {
@@ -84,13 +107,14 @@ export function marshalApplicationOutcome(
     if (attendance === "WORKED") return outcomes.completed;
     return { label: "Attendance unconfirmed", tone: "neutral", detail: "The shift ended. Individual attendance was not confirmed. This booking has no work-history credit." } as const;
   }
+  if (status === "ACCEPTED" && hasShiftEnded(shift, now)) return outcomes.awaitingAttendance;
   if (shift.status === "RECRUITMENT_STOPPED") return status === "ACCEPTED" ? outcomes.booked : outcomes.closed;
   if (shift.status === "OPEN" || shift.status === "FILLED") {
     if (status === "ACCEPTED") return outcomes.booked;
     if (status === "APPLIED") {
       if (!beforeCall(shift, now)) return { label: "Not booked", tone: "neutral", detail: "Call time has passed and you were not booked for this shift." } as const;
-      if (shift.status === "FILLED") return outcomes.filled;
-      return shift.paused ? outcomes.paused : outcomes.received;
+      if (shift.paused || shift.hiringHeld) return outcomes.paused;
+      return shift.status === "FILLED" ? outcomes.filled : outcomes.received;
     }
   }
   return outcomes.unavailable;

@@ -5,6 +5,7 @@ import { classifyWithdraw } from "@/lib/state";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { requireRole } from "@/lib/access";
+import { applicationHeld, currentClearance } from "@/lib/hiring-status";
 import { prisma } from "@/lib/db";
 import {
   Alert,
@@ -65,7 +66,8 @@ export default async function MyApplicationDetail({
   // paused marshal profile takes contact down, including on old URLs.
   const shift = app.shift;
   const schedule = bookedSchedule(app);
-  const outcome = marshalApplicationOutcome(app.status, shift, app.attendance);
+  const hiringHeld = app.status === "APPLIED" && applicationHeld(shift, app, user.id, await currentClearance());
+  const outcome = marshalApplicationOutcome(app.status, { ...schedule, hiringHeld }, app.attendance);
   const contactManager = app.status === "ACCEPTED"
     ? await bookedManagerContact(user.id, shift, app)
     : null;
@@ -79,10 +81,7 @@ export default async function MyApplicationDetail({
   const showContact = contactManager !== null;
   const withdrawFlash = searchParams?.withdraw;
 
-  const withdraw = async () => {
-    "use server";
-    await withdrawApplicationAction(app.id);
-  };
+  const withdraw = withdrawApplicationAction.bind(null, app.id, app.status);
 
   // The "withdraw" flash is set by withdrawApplicationAction when the request
   // is refused because of the committed-stage or stale-state guards. We keep
@@ -144,6 +143,9 @@ export default async function MyApplicationDetail({
       })()}
 
       <p className="mb-4 text-sm text-ink-muted">{outcome.detail}</p>
+      {app.status === "MANAGER_REPORTED_DROPOUT" && (
+        <Link href="/support" className="underline">Challenge this dropout report</Link>
+      )}
       <RunAttendance attendance={app.attendance} days={app.attendanceDays} releasedFrom={app.releasedFrom} />
 
       {withdrawFlash === "committed" && (
@@ -160,8 +162,8 @@ export default async function MyApplicationDetail({
       {withdrawFlash === "stale" && (
         <div className="mb-4">
           <Alert tone="warn">
-            This application can no longer be withdrawn. The page has been
-            refreshed with the current state.
+            Your application changed. Nothing was withdrawn. Check the current details
+            before deciding what to do next.
           </Alert>
         </div>
       )}
@@ -245,6 +247,7 @@ export default async function MyApplicationDetail({
               </p>
               <div className="mt-3">
                 <ConfirmButton
+                  key={app.status}
                   action={withdraw}
                   triggerLabel={
                     app.status === "APPLIED" ? "Withdraw" : "Drop out"

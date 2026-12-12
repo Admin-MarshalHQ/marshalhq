@@ -63,8 +63,8 @@ export default async function AvailabilityPage() {
       <Kicker className="mb-2">Unavailable dates you’ve set</Kicker>
       {blocks.length === 0 ? (
         <EmptyState
-          title="No unavailable dates"
-          body="You’re shown as open for any dates. Add a range above when you’re away or on another job."
+          title="No dates added manually"
+          body="Bookings block dates automatically. Add other dates you can’t work above. Your profile availability is set separately."
         />
       ) : (
         <div className="space-y-2">

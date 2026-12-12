@@ -262,7 +262,8 @@ const SHIFT_STATUS_TONE: Record<ShiftStatus, BadgeTone> = {
   COMPLETED: "ok",
 };
 
-export function ShiftStatusBadge({ status }: { status: string }) {
+export function ShiftStatusBadge({ status, held }: { status: string; held?: boolean }) {
+  if (held) return <StatusBadge label="Hiring on hold" tone="neutral" />;
   const s = status as ShiftStatus;
   return <StatusBadge label={SHIFT_STATUS_LABEL[s]} tone={SHIFT_STATUS_TONE[s]} />;
 }
@@ -272,6 +273,10 @@ const APPLICATION_STATUS_TONE: Record<ApplicationStatus, BadgeTone> = {
   ACCEPTED: "ok",
   REJECTED: "danger",
   WITHDRAWN: "neutral",
+  RECRUITMENT_ENDED: "neutral",
+  SHIFT_ENDED: "neutral",
+  MARSHAL_DROPOUT: "neutral",
+  MANAGER_REPORTED_DROPOUT: "neutral",
   PRODUCTION_CANCELLED: "neutral",
 };
 

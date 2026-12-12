@@ -19,6 +19,10 @@ export type ApplicationStatus =
   | "ACCEPTED"
   | "REJECTED"
   | "WITHDRAWN"
+  | "RECRUITMENT_ENDED"
+  | "SHIFT_ENDED"
+  | "MARSHAL_DROPOUT"
+  | "MANAGER_REPORTED_DROPOUT"
   | "PRODUCTION_CANCELLED";
 export type NotificationKind =
   | "PILOT_AGREEMENT"

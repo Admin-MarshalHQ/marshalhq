@@ -173,8 +173,8 @@ test("logged workflow regressions against disposable PostgreSQL", async t => {
     await redirectTo(manager,shifts.completeShiftAction,shift.id,attendance);
     assert.match(await redirectTo(manager,shifts.closeShiftAction,shift.id,"FILLED",[booking.id]),/close=attendance/);
     const fields = form({releaseDate:released.toISOString().slice(0,10)});
-    await redirectTo(manager,shifts.releaseRemainingCallsAction,shift.id,booking.id,fields);
-    assert.match(await redirectTo(manager,shifts.releaseRemainingCallsAction,shift.id,booking.id,fields),/stale/);
+    await redirectTo(manager,shifts.releaseRemainingCallsAction,shift.id,booking.id,0,fields);
+    assert.match(await redirectTo(manager,shifts.releaseRemainingCallsAction,shift.id,booking.id,0,fields),/stale/);
     const saved = await db.application.findUniqueOrThrow({where:{id:booking.id}});
     assert.equal(+saved.releasedFrom,+released);
     assert.equal(saved.attendanceDays[startDate.toISOString().slice(0,10)],"WORKED");
@@ -299,7 +299,7 @@ test("logged workflow regressions against disposable PostgreSQL", async t => {
     const today = londonCallDate(), start = dayAfter(today,-1), from = dayAfter(today,20);
     const shift = await db.shift.update({where:{id:(await makeShift()).id}, data:{startDate:start,endDate:from}});
     const booking = await apply(shift,marshal,"ACCEPTED");
-    const release = () => redirectTo(manager,shifts.releaseRemainingCallsAction,shift.id,booking.id,form({releaseDate:callKey(from)}));
+    const release = (revision = 0) => redirectTo(manager,shifts.releaseRemainingCallsAction,shift.id,booking.id,revision,form({releaseDate:callKey(from)}));
     await release();
     const releaseId = async () => (await db.attendanceChange.findFirstOrThrow({where:{applicationId:booking.id,outcome:"CALLS_RELEASED"},orderBy:{createdAt:"desc"}})).id;
     const request = form({expectedDate:callKey(from),expectedRelease:await releaseId(),reason:"Confirmed synthetic recording error",confirmed:"yes"});
@@ -313,7 +313,12 @@ test("logged workflow regressions against disposable PostgreSQL", async t => {
     assert.equal((await db.application.findUniqueOrThrow({where:{id:booking.id}})).releasedFrom,null);
     const notices = await db.notification.findMany({where:{subject:"Call release corrected: "+nonce}});
     assert.deepEqual(notices.map(n=>n.userId).sort(),[manager.id,marshal.id].sort());
-    await release();
+    const before = await db.notification.count();
+    assert.match(await release(), /release=stale/);
+    assert.equal(await db.notification.count(), before);
+    assert.equal(await db.attendanceChange.count({where:{applicationId:booking.id}}), 2);
+    assert.equal((await db.application.findUniqueOrThrow({where:{id:booking.id}})).releasedFrom, null);
+    assert.doesNotMatch(await release(2), /stale/);
     assert.match(await restore(),/restore=stale/);
   });
   await t.test("stale edits, publication and historical terms", async () => {
@@ -345,15 +350,19 @@ test("logged workflow regressions against disposable PostgreSQL", async t => {
     await Promise.all([dispatchDelivery(job.id,true),dispatchDelivery(job.id,true)]);
     assert.equal(sent.filter(m=>m.key==="setru-"+job.id).length,2);
     assert((await db.mailDelivery.findUniqueOrThrow({where:{id:job.id}})).sentAt);
-    await redirectTo(waiting,hiring.withdrawApplicationAction,bench.id);
+    const before = await db.notification.count();
+    assert.match(await redirectTo(marshal,hiring.withdrawApplicationAction,booking.id,"APPLIED"), /withdraw=stale/);
+    assert.equal(await db.notification.count(), before);
+    assert.equal((await db.application.findUniqueOrThrow({where:{id:booking.id}})).status,"ACCEPTED");
+    await redirectTo(waiting,hiring.withdrawApplicationAction,bench.id,"APPLIED");
     assert.equal((await db.shift.findUniqueOrThrow({where:{id:shift.id}})).status,"FILLED");
     const standBy = await user("standby","MARSHAL");
     await apply(shift,standBy);
     failNotice="SHIFT_STATUS_CHANGED";
-    await assert.rejects(run(marshal,hiring.withdrawApplicationAction,booking.id),/notice unavailable/);
+    await assert.rejects(run(marshal,hiring.withdrawApplicationAction,booking.id,"ACCEPTED"),/notice unavailable/);
     assert.equal((await db.application.findUniqueOrThrow({where:{id:booking.id}})).status,"ACCEPTED");
     failNotice=null;
-    await redirectTo(marshal,hiring.withdrawApplicationAction,booking.id);
+    await redirectTo(marshal,hiring.withdrawApplicationAction,booking.id,"ACCEPTED");
     assert.equal(await db.notification.count({where:{userId:manager.id,subject:"Accepted marshal withdrew: "+nonce}}),1);
     assert.equal(await db.notification.count({where:{userId:standBy.id,subject:"Still under consideration: "+nonce}}),1);
     assert.match(await redirectTo(manager,shifts.reopenAfterDropoutAction,shift.id,booking.id),/dropout=stale/);
@@ -636,14 +645,15 @@ test("logged workflow regressions against disposable PostgreSQL", async t => {
     const stopped = await roster();
     assert.equal(stopped.status, "RECRUITMENT_STOPPED");
     assert.equal(stopped.applications.find(a => a.id === booking.id).status, "ACCEPTED");
-    assert.equal(stopped.applications.find(a => a.id === applicant.id).status, "REJECTED");
+    assert.equal(stopped.applications.find(a => a.id === applicant.id).status, "RECRUITMENT_ENDED");
     assert.match(await redirectTo(manager, hiring.acceptApplicationAction, applicant.id), /stale/);
     assert.match(await redirectTo(manager, shifts.stopRecruitmentAction, shift.id), /close=stale/);
     const other = await makeShift();
     const candidate = await apply(other, marshal);
     assert.match(await redirectTo(manager, hiring.acceptApplicationAction, candidate.id), /conflict/);
-    await redirectTo(marshal, hiring.withdrawApplicationAction, booking.id);
+    await redirectTo(marshal, hiring.withdrawApplicationAction, booking.id, "ACCEPTED");
     assert.equal((await roster()).status, "CLOSED");
+    assert.equal((await roster()).applications.find(a => a.id === booking.id).status, "MARSHAL_DROPOUT");
     assert.equal(await db.notification.count({ where: {userId: waiting.id, subject: `Recruitment closed: ${shift.productionName}`} }), 1);
   });
 

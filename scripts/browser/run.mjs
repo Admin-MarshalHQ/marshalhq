@@ -18,6 +18,7 @@ for (const file of ['.env', '.env.local', '.env.development', '.env.development.
 }
 assert(process.getuid?.() !== 0, 'Run as a non-root user on macOS or Linux.');
 const compiled = process.argv.includes('--production');
+const desktop = process.argv.includes('--desktop');
 const pg = name => process.env.SETRU_QA_PG_BIN ? join(process.env.SETRU_QA_PG_BIN, name) : name;
 const runtime = mkdtempSync(join(tmpdir(), 'setru-browser-'));
 const cluster = join(runtime, 'pg');
@@ -159,9 +160,9 @@ try {
   });
   console.log(`Isolated browser rehearsal · ${checked('git', ['rev-parse', '--short', 'HEAD']).trim()} · Chromium ${browser.version()}`);
   await startApp(true, true, true);
-  await rehearse({ browser, base, expires, db, mail, restartPaused: () => startApp(false), changeCover: covered => startApp(true, covered) });
+  await rehearse({ browser, base, expires, db, mail, desktop, restartPaused: () => startApp(false), changeCover: covered => startApp(true, covered) });
   browserCompleted = true;
-  console.log('PASS · isolated mobile browser rehearsal');
+  console.log(`PASS · isolated ${desktop ? 'desktop' : 'mobile'} browser rehearsal`);
   await stopApp();
   if (process.argv.includes('--checks')) {
     setupDatabase('setru_qa');

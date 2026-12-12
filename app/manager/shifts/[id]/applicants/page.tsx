@@ -5,6 +5,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { requireAgreedRole } from "@/lib/access";
 import { prisma } from "@/lib/db";
+import { currentClearance, hiringHeld } from "@/lib/hiring-status";
 import {
   ApplicationStatusBadge,
   EmptyState,
@@ -59,6 +60,7 @@ export default async function ApplicantReviewPage({
     },
   });
   if (!shift || shift.managerId !== user.id) notFound();
+  const held = hiringHeld(shift, await currentClearance());
 
   // Paused marshal profiles are excluded from the active pending list so the
   // manager doesn't review and accept someone the founder has pulled.
@@ -66,7 +68,7 @@ export default async function ApplicantReviewPage({
   type Applicant = (typeof shift.applications)[number];
 
   const acceptedCount = shift.applications.filter((a) => a.status === "ACCEPTED").length;
-  const canReview = hiringOpen(shift) && acceptedCount < shift.marshalsNeeded;
+  const canReview = !held && hiringOpen(shift) && acceptedCount < shift.marshalsNeeded;
 
   function needsReview(a: Applicant) {
     return canReview && a.status === "APPLIED" && a.marshal.marshalProfile && !a.marshal.marshalProfile.paused;
@@ -83,16 +85,18 @@ export default async function ApplicantReviewPage({
         subtitle={`${shift.location} · ${formatShiftBlock(
           shift.startDate, shift.endDate, shift.dailyStartTime, shift.dailyEndTime,
         )} · ${formatRate(shift.rate, shift.rateUnit)}`}
-        action={<ShiftStatusBadge status={shift.status} />}
+        action={<ShiftStatusBadge status={shift.status} held={held} />}
       />
       <div className="mb-5 flex flex-wrap gap-x-3 gap-y-1 text-sm text-ink-muted">
-        <p className="font-bold text-ink">{shift.applications.length} {shift.applications.length === 1 ? "applicant" : "applicants"}</p>
+        <p className="font-bold text-ink">{shift.applications.length} visible {shift.applications.length === 1 ? "applicant" : "applicants"}</p>
         <p>{capacityLabel(acceptedCount, shift.marshalsNeeded)}</p>
         <p>Contact details release only after acceptance.</p>
       </div>
 
       <h2 className="mb-3 text-xl font-bold tracking-tight">Waiting for a decision ({pending.length})</h2>
-      {pending.length === 0 ? (
+      {held ? (
+        <EmptyState title="Hiring on hold" body="Pending applications are hidden until hiring resumes. Existing bookings are unchanged." />
+      ) : pending.length === 0 ? (
         <EmptyState title="No applicants to review" body={canReview ? "When a marshal applies, their profile summary will appear here." : "This shift is not accepting hiring decisions."} />
       ) : (
         <ul className="grid gap-3">

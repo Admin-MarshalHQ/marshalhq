@@ -1,4 +1,6 @@
 import { applicationNoticeVersion, briefVersion, clearedFor } from "@/lib/vacancy-brief";
+import { applicationHeld, hiringHeld } from "@/lib/hiring-status";
+import { disputedRelease } from "@/lib/attendance";
 import { validShiftWindow } from "@/lib/state";
 import { marshalApplicationOutcome } from "@/lib/application-outcome";
 import { recordedReviews } from "@/lib/recorded-reviews";
@@ -18,7 +20,7 @@ import {
   PageHeader,
   ShiftStatusBadge,
 } from "@/components/ui";
-import { shiftBlockLengthLabel } from "@/lib/format";
+import { formatDate, formatShiftBlock, shiftBlockLengthLabel } from "@/lib/format";
 import { ShiftFacts } from "@/components/ShiftFacts";
 import { canMarshalApply, isLimitedAvailability, shiftStartDateTime } from "@/lib/state";
 import { bookedSchedule, shiftConflicts, type ConflictReason } from "@/lib/availability";
@@ -50,7 +52,7 @@ export default async function MarshalShiftDetailPage({
       },
       applications: {
         where: { marshalId: user.id },
-        select: { id: true, status: true, attendance: true },
+        select: { id: true, status: true, attendance: true, releasedFrom: true, termsVersion: true },
       },
       _count: {
         select: { applications: { where: { status: "ACCEPTED" } } },
@@ -65,7 +67,9 @@ export default async function MarshalShiftDetailPage({
   const yourApp = shift.applications[0];
   const release = await prisma.vacancyRelease.findUnique({ where: { activeSlot: "GB-pilot" } });
   if (!yourApp && !clearedFor(shift, release, "view", user.id)) notFound();
-  const outcome = yourApp && marshalApplicationOutcome(yourApp.status, shift, yourApp.attendance);
+  const schedule = bookedSchedule({ shift, releasedFrom: yourApp?.releasedFrom });
+  const held = hiringHeld(shift, release) || (yourApp && applicationHeld(shift, yourApp, user.id, release));
+  const outcome = yourApp && marshalApplicationOutcome(yourApp.status, { ...schedule, hiringHeld: held }, yourApp.attendance);
   const acceptedCount = shift._count.applications;
   const started = shiftStartDateTime(shift.startDate, shift.dailyStartTime).getTime() <= Date.now();
   const profile = await prisma.marshalProfile.findUnique({
@@ -114,10 +118,10 @@ export default async function MarshalShiftDetailPage({
         back={{ href: "/marshal/shifts", label: "Back to open shifts" }}
         title={shift.productionName}
         subtitle={`Posted by ${shift.manager.managerProfile?.companyName ?? "Manager"}`}
-        action={<ShiftStatusBadge status={shift.status} />}
+        action={<ShiftStatusBadge status={shift.status} held={held} />}
       />
 
-      {searchParams?.applied && (
+      {searchParams?.applied && !held && yourApp?.status === "APPLIED" && (
         <div className="mb-4">
           <Alert tone="success">
             Application submitted. You’ll be notified when the manager
@@ -131,7 +135,7 @@ export default async function MarshalShiftDetailPage({
           <div className="mb-4 flex flex-wrap items-center gap-3">
             <DateBlock date={shift.startDate} />
             <div>
-              <h2 className="text-lg font-bold">Shift details</h2>
+              <h2 className="text-lg font-bold">{yourApp?.releasedFrom ? "Original shift details" : "Shift details"}</h2>
               <CapacityMeter booked={acceptedCount} needed={shift.marshalsNeeded} />
             </div>
           </div>
@@ -177,10 +181,16 @@ export default async function MarshalShiftDetailPage({
               !yourApp && shift.status === "OPEN" ? "highlight" : "default"
             }
           >
-            <h2 className="mb-2 text-lg font-bold">Apply for this shift</h2>
+            <h2 className="mb-2 text-lg font-bold">{yourApp ? "Your application" : "Apply for this shift"}</h2>
             {yourApp && outcome ? (
               <div className="space-y-2">
                 <StatusBadge label={outcome.label} tone={outcome.tone} />
+                {yourApp.releasedFrom && (
+                  <div className="space-y-1 text-sm">
+                    <p><strong>Calls before release</strong> · {formatShiftBlock(schedule.startDate, schedule.endDate, schedule.dailyStartTime, schedule.dailyEndTime)}</p>
+                    <p>{yourApp.attendance === disputedRelease ? "Release under review for calls from" : "Released from calls starting"} {formatDate(yourApp.releasedFrom)}.</p>
+                  </div>
+                )}
                 <p className="text-sm text-ink-muted">{outcome.detail}</p>
                 <p className="text-xs text-ink-soft">
                   <Link

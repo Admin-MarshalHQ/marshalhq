@@ -69,13 +69,13 @@ test("real booking actions serialise decisions and credit each worker once", asy
   const elapsed = await shift(1,[c],past);
   assert.match(await invoke(manager,accept,elapsed.apps[0].id),/stale/);
   await invoke(manager,dropout,first.id,booked[0].id);
-  assert.equal((await db.application.findUniqueOrThrow({where:{id:booked[0].id}})).status,"WITHDRAWN");
+  assert.equal((await db.application.findUniqueOrThrow({where:{id:booked[0].id}})).status,"MANAGER_REPORTED_DROPOUT");
   assert.equal((await db.application.findUniqueOrThrow({where:{id:booked[1].id}})).status,"ACCEPTED");
   await db.shift.update({where:{id:first.id},data:{startDate:past,endDate:past}});
   const attendance = new FormData(); attendance.set(booked[1].id,"UNRESOLVED");
   await invoke(manager,finish,first.id,attendance);
   assert.equal(await db.application.count({ where: { shiftId: first.id, status: "APPLIED" } }), 0);
-  const unsuccessful = await db.application.findFirstOrThrow({ where: { shiftId: first.id, status: "REJECTED" } });
+  const unsuccessful = await db.application.findFirstOrThrow({ where: { shiftId: first.id, status: "SHIFT_ENDED" } });
   assert.ok(unsuccessful.decidedAt);
   assert.equal(await db.notification.count({ where: { userId: unsuccessful.marshalId, subject: `Shift completed: ${tag}` } }), 1);
   const profile = () => db.marshalProfile.findUniqueOrThrow({where:{userId:booked[1].marshalId}});

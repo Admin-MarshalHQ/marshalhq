@@ -17,9 +17,9 @@ import {
 } from "@/components/ui";
 import { Icon } from "@/components/Icon";
 import { formatRate, formatShiftBlock } from "@/lib/format";
-import { shiftStartDateTime } from "@/lib/state";
+import { currentClearance, hiringHeld } from "@/lib/hiring-status";
 import { capacityLabel } from "@/lib/capacity";
-import { actionableApplicantCount, managerAttention } from "@/lib/workspace-shifts";
+import { actionableApplicantCount, hiringOpen, managerAttention } from "@/lib/workspace-shifts";
 
 export const metadata: Metadata = { title: "Production dashboard" };
 
@@ -43,8 +43,10 @@ export default async function ManagerDashboard() {
     },
   });
 
+  const release = await currentClearance();
   const shifts = records.map((shift) => ({
     ...shift,
+    hiringHeld: hiringHeld(shift, release),
     pendingCount: shift.applications.filter((application) => {
       const profile = application.marshal.marshalProfile;
       return application.status === "APPLIED" && profile && !profile.paused;
@@ -125,7 +127,7 @@ export default async function ManagerDashboard() {
       ) : (
         <div className="space-y-8">
           <div className="summary-grid">
-            <StatCard label="Open shifts" value={shifts.filter((shift) => shift.status === "OPEN" && !shift.paused && shiftStartDateTime(shift.startDate, shift.dailyStartTime) > now).length} icon="calendar" />
+            <StatCard label="Open shifts" value={shifts.filter((shift) => hiringOpen(shift, now)).length} icon="calendar" />
             <StatCard label="Applications to review" value={attention.reduce((total, item) => total + item.count, 0)} icon="people" tone="booked" />
             <StatCard label="Ready to complete" value={shifts.filter((shift) => cues.get(shift.id) === "completion").length} icon="check" tone="warn" />
           </div>
@@ -152,6 +154,7 @@ function ShiftListSection({
   cues: ReadonlyMap<string, "review" | "elapsed" | "completion">;
   shifts: Array<
     Awaited<ReturnType<typeof prisma.shift.findMany>>[number] & {
+      hiringHeld: boolean;
       pendingCount: number;
       bookedCount: number;
     }
@@ -181,7 +184,7 @@ function ShiftListSection({
                       <p className="text-lg font-bold leading-snug text-ink">
                         {s.productionName}
                       </p>
-                      <ShiftStatusBadge status={s.status} />
+                      <ShiftStatusBadge status={s.status} held={s.hiringHeld} />
                     </div>
                     <p className="mt-0.5 text-sm text-ink-muted">
                       {s.location} ·{" "}
@@ -205,7 +208,8 @@ function ShiftListSection({
                         {reviewCount} to review
                       </p>
                     )}
-                    {s.status === "OPEN" && !s.paused && reviewCount === 0 && cue !== "elapsed" && (
+                    {s.hiringHeld && <p className="text-ink-muted">New applications and decisions are paused.</p>}
+                    {hiringOpen(s) && reviewCount === 0 && (
                       <p className="text-ink-soft">No new applicants</p>
                     )}
                     {cue === "elapsed" && (

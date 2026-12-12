@@ -12,13 +12,14 @@ type ScheduledShift = {
 
 type ManagerShift = ScheduledShift & {
   paused: boolean;
+  hiringHeld?: boolean;
   marshalsNeeded: number;
   bookedCount: number;
   pendingCount: number;
 };
 
-export function hiringOpen(shift: ScheduledShift & { paused: boolean }, now = new Date()) {
-  return shift.status === "OPEN" && !shift.paused && isShiftSchedulable(shift, now);
+export function hiringOpen(shift: ScheduledShift & { paused: boolean; hiringHeld?: boolean }, now = new Date()) {
+  return shift.status === "OPEN" && !shift.paused && !shift.hiringHeld && isShiftSchedulable(shift, now);
 }
 
 export function actionableApplicantCount(shift: ManagerShift, now = new Date()): number {

@@ -1,5 +1,5 @@
+import { marshalApplications } from "@/lib/hiring-status";
 import { requireRole } from "@/lib/access";
-import { prisma } from "@/lib/db";
 import {
   ButtonLink,
   EmptyState,
@@ -9,11 +9,7 @@ import { MarshalApplicationRow } from "@/components/MarshalApplicationRow";
 
 export default async function MyApplicationsPage() {
   const user = await requireRole("MARSHAL");
-  const apps = await prisma.application.findMany({
-    where: { marshalId: user.id },
-    orderBy: { appliedAt: "desc" },
-    include: { shift: true },
-  });
+  const apps = await marshalApplications(user.id);
 
   return (
     <div>

@@ -242,3 +242,37 @@ test("waitlist submissions send matching HTML and plain text after storage with 
     assert.equal(founder.html, undefined);
   }
 });
+
+test("a hiring hold removes pending decisions without removing a booking", () => {
+  const held = { ...shift, hiringHeld: true };
+  assert.deepEqual(managerAttention([held], now), []);
+  for (const status of ["OPEN", "FILLED"]) {
+    assert.equal(marshalApplicationOutcome("APPLIED", { ...held, status }, null, now).label, "Hiring on hold");
+    assert.equal(marshalApplicationOutcome("ACCEPTED", { ...held, status }, null, now).label, "Booked");
+  }
+  assert.equal(currentBookings([{ status: "ACCEPTED", shift: held }], now).length, 1);
+});
+
+test("attendance becomes pending exactly at final London wrap, even after recruitment stops", () => {
+  for (const status of ["OPEN", "FILLED", "RECRUITMENT_STOPPED"]) {
+    const night = { ...shift, status, dailyStartTime: "20:00", dailyEndTime: "06:00" };
+    const wrap = new Date("2026-11-24T06:00:00Z");
+    assert.equal(marshalApplicationOutcome("ACCEPTED", night, null, new Date(+wrap - 1)).label, "Booked");
+    assert.equal(marshalApplicationOutcome("ACCEPTED", night, null, wrap).label, "Attendance pending");
+    assert.equal(marshalApplicationOutcome("ACCEPTED", { ...night, endDate: tomorrow }, null, wrap).label, "Booked");
+    assert.equal(marshalApplicationOutcome("ACCEPTED", { ...night, status: "COMPLETED" }, "WORKED", wrap).label, "Completed");
+  }
+});
+
+test("closure and dropout causes survive subsequent changes to the whole shift", () => {
+  const closed = { ...shift, status: "CLOSED" };
+  for (const [status, label] of [
+    ["RECRUITMENT_ENDED", "Recruitment closed"],
+    ["SHIFT_ENDED", "Shift completed"],
+    ["MARSHAL_DROPOUT", "You dropped out"],
+    ["MANAGER_REPORTED_DROPOUT", "Manager reported a dropout"],
+  ]) {
+    assert.equal(marshalApplicationOutcome(status, closed, null, now).label, label);
+  }
+  assert.match(marshalApplicationOutcome("MANAGER_REPORTED_DROPOUT", closed, null, now).detail, /support/);
+});

@@ -2,6 +2,8 @@ import { managerApplicationAccess } from "@/lib/manager-application-access";
 import { AppliedBriefDownload } from "@/components/AppliedBriefDownload";
 import { confirmedCount } from "@/lib/attendance";
 import { recordedReviews } from "@/lib/recorded-reviews";
+import { currentClearance, hiringHeld } from "@/lib/hiring-status";
+import { clearedFor } from "@/lib/vacancy-brief";
 import { notFound } from "next/navigation";
 import { requireAgreedRole } from "@/lib/access";
 import { conflictingBooking } from "@/lib/booking-conflict";
@@ -87,9 +89,19 @@ export default async function ApplicantDetailPage({
       },
     },
   });
-  if (!app || app.shiftId !== shift.id) notFound();
+  // Only the verified shift owner reaches this point. Give the same response
+  // for a missing, held or no longer visible record without looking up a name.
+  if (!app || !app.marshal.marshalProfile) {
+    return <PageHeader
+      back={{ href: `/manager/shifts/${shift.id}`, label: "Back to shift" }}
+      title="Application unavailable"
+      subtitle="This application is no longer available to review. Open the shift for the current roster."
+    />;
+  }
   const p = app.marshal.marshalProfile;
-  if (!p) notFound();
+  const release = await currentClearance();
+  const canBook = clearedFor(shift, release, "book", app.marshalId) &&
+    app.termsVersion === release?.briefVersion;
 
   const conflict = app.status === "APPLIED" && await conflictingBooking(prisma, app.marshalId, shift);
   const workCount = app.marshal._count.applications;
@@ -202,6 +214,8 @@ export default async function ApplicantDetailPage({
               <Alert tone="warn">
                 Booking requires a future call time and an open place.
               </Alert>
+            ) : !canBook ? (
+              <Alert tone="warn">Booking clearance is outstanding for this applicant. You can still review or reject the application.</Alert>
             ) : conflict ? (
               <Alert tone="warn">The marshal has a conflicting booking on these dates.</Alert>
             ) : p.paused || p.availability === "UNAVAILABLE" ? (
@@ -236,7 +250,7 @@ export default async function ApplicantDetailPage({
             <Kicker className="mb-2">Shift</Kicker>
             <p className="text-sm text-ink">{shift.productionName}</p>
             <div className="mt-2">
-              <ShiftStatusBadge status={shift.status} />
+              <ShiftStatusBadge status={shift.status} held={hiringHeld(shift, release)} />
             </div>
           </Card>
         </div>
