@@ -9,7 +9,10 @@ import { markNotificationRead } from "@/app/actions/auth";
 
 export const metadata: Metadata = { title: "Inbox" };
 
-export default async function NotificationsPage({ searchParams }: { searchParams: { page?: string; filter?: string } }) {
+export default async function NotificationsPage(props: {
+  searchParams: Promise<{ page?: string; filter?: string }>;
+}) {
+  const searchParams = await props.searchParams;
   const session = await auth();
   if (!session?.user?.id) redirect("/login");
   const total = await prisma.notification.count({ where: { userId: session.user.id } });

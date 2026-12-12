@@ -2,11 +2,10 @@ import { Alert, Button, ButtonLink, Card, PageHeader } from "@/components/ui";
 import { confirmEmailAction } from "@/app/actions/verification";
 import { emailVerificationState } from "@/lib/email-verification";
 
-export default async function VerifyEmailTokenPage({
-  params,
-}: {
-  params: { token: string };
+export default async function VerifyEmailTokenPage(props: {
+  params: Promise<{ token: string }>;
 }) {
+  const params = await props.params;
   const state = await emailVerificationState(params.token);
 
   return (

@@ -20,7 +20,10 @@ import {
   type WaitlistStatus,
 } from "@/lib/types";
 
-export default async function FounderWaitlistPage({ searchParams }: { searchParams: { page?: string; filter?: string } }) {
+export default async function FounderWaitlistPage(props: {
+  searchParams: Promise<{ page?: string; filter?: string }>;
+}) {
+  const searchParams = await props.searchParams;
   await requireFounder();
   const current = { source: waitlistSource, withdrawnAt: null };
   const confirmed = { ...current, consentToContact: true };

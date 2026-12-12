@@ -1,6 +1,7 @@
 "use client";
 
-import { useFormState, useFormStatus } from "react-dom";
+import { useActionState } from "react";
+import { useFormStatus } from "react-dom";
 import { submitSupportRequestAction } from "@/app/actions/recovery";
 import { Alert, Button, Field } from "@/components/ui";
 import { SUPPORT_CATEGORY_LABEL, type SupportCategory } from "@/lib/types";
@@ -30,7 +31,7 @@ export default function SupportForm({
 }: {
   loggedInEmail: string | null;
 }) {
-  const [state, action] = useFormState(submitSupportRequestAction, null);
+  const [state, action] = useActionState(submitSupportRequestAction, null);
   return (
     <form action={action} className="space-y-4">
       {state?.error && <Alert tone="danger">{state.error}</Alert>}

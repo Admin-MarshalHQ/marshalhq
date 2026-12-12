@@ -1,7 +1,10 @@
 import { requireUser } from "@/lib/access";
 import { prisma } from "@/lib/db";
 
-export async function GET(_request: Request, {params}: {params:{id:string}}) {
+export async function GET(_request: Request, props: {
+  params: Promise<{id:string}>;
+}) {
+  const params = await props.params;
   const user = await requireUser();
   const record = await prisma.pilotAgreement.findFirst({where:{id:params.id,userId:user.id}});
   if (!record) return new Response(null,{status:404,headers:{"Cache-Control":"private, no-store"}});

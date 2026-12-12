@@ -1,7 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { useFormState, useFormStatus } from "react-dom";
+import { useActionState } from "react";
+import { useFormStatus } from "react-dom";
 import { loginAction } from "@/app/actions/auth";
 import { Alert, Button, Field } from "@/components/ui";
 
@@ -23,7 +24,7 @@ export default function LoginForm({
   resetSuccess?: boolean;
   verifiedSuccess?: boolean;
 }) {
-  const [state, action] = useFormState(loginAction, null);
+  const [state, action] = useActionState(loginAction, null);
   return (
     <form action={action} className="space-y-4">
       {resetSuccess && (

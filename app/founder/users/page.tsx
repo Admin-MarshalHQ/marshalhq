@@ -6,7 +6,10 @@ import Link from "next/link";
 import { prisma } from "@/lib/db";
 import { Card, PageHeader } from "@/components/ui";
 
-export default async function FounderUsersPage({searchParams}: {searchParams:{role?:string}}) {
+export default async function FounderUsersPage(props: {
+  searchParams: Promise<{role?:string}>;
+}) {
+  const searchParams = await props.searchParams;
   await requireFounder();
   const users = await prisma.user.findMany({
     take: 200,

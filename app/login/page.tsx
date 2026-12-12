@@ -5,11 +5,10 @@ import LoginForm from "./LoginForm";
 
 export const metadata: Metadata = { title: "Log in" };
 
-export default function LoginPage({
-  searchParams,
-}: {
-  searchParams: { next?: string; reset?: string; verified?: string };
+export default async function LoginPage(props: {
+  searchParams: Promise<{ next?: string; reset?: string; verified?: string }>;
 }) {
+  const searchParams = await props.searchParams;
   const next = searchParams?.next ?? "/";
   const resetSuccess = searchParams?.reset === "1";
   const verifiedSuccess = searchParams?.verified === "1";

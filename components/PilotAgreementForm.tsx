@@ -1,9 +1,9 @@
 "use client";
 
-import { useFormState, useFormStatus } from "react-dom";
+import { useFormStatus } from "react-dom";
 import { acknowledgePilotDocuments, registerPilotAccount, requestJoinCode } from "@/app/actions/pilot-admission";
 import { Alert, Button, Field } from "@/components/ui";
-import { useState } from "react";
+import { useActionState, useState } from "react";
 
 function Submit({children}: {children: string}) {
   const { pending } = useFormStatus();
@@ -11,7 +11,7 @@ function Submit({children}: {children: string}) {
 }
 
 export function JoinCodeForm() {
-  const [state, action] = useFormState(requestJoinCode, null);
+  const [state, action] = useActionState(requestJoinCode, null);
   return <form action={action} className="space-y-3">
     <Field label="Invited email address"><input name="email" type="email" autoComplete="email" required /></Field>
     <Submit>Email me a registration code</Submit>
@@ -21,7 +21,7 @@ export function JoinCodeForm() {
 
 export function PilotAgreementForm({register, termsVersion, noticeVersion}: {register?: boolean; termsVersion: string; noticeVersion: string}) {
   const [role, setRole] = useState("");
-  const [state, action] = useFormState(register ? registerPilotAccount : acknowledgePilotDocuments, null);
+  const [state, action] = useActionState(register ? registerPilotAccount : acknowledgePilotDocuments, null);
   return <form action={action} className="space-y-3">
     {register && <>
       <Field label="Invited email address"><input name="email" type="email" autoComplete="email" required /></Field>

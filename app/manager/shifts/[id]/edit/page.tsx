@@ -5,11 +5,10 @@ import { Card, PageHeader } from "@/components/ui";
 import ShiftForm from "@/components/ShiftForm";
 import { updateDraftShiftAction } from "@/app/actions/shifts";
 
-export default async function EditShiftPage({
-  params,
-}: {
-  params: { id: string };
+export default async function EditShiftPage(props: {
+  params: Promise<{ id: string }>;
 }) {
+  const params = await props.params;
   const user = await requireRole("MANAGER");
   const record = await prisma.shift.findUnique({
     where: { id: params.id, managerId: user.id },

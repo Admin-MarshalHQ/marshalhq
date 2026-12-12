@@ -1,6 +1,7 @@
 "use client";
 
-import { useFormState, useFormStatus } from "react-dom";
+import { useActionState } from "react";
+import { useFormStatus } from "react-dom";
 import { requestFounderPasscodeAction, verifyFounderPasscodeAction } from "@/app/actions/founder-login";
 import { Alert, Button, Field } from "@/components/ui";
 
@@ -23,9 +24,9 @@ function Resend() {
 }
 
 export default function FounderLoginForm({ next }: { next: string }) {
-  const [request, requestCode] = useFormState(requestFounderPasscodeAction, null);
-  const [resend, resendCode] = useFormState(requestFounderPasscodeAction, null);
-  const [verification, verifyCode] = useFormState(verifyFounderPasscodeAction, null);
+  const [request, requestCode] = useActionState(requestFounderPasscodeAction, null);
+  const [resend, resendCode] = useActionState(requestFounderPasscodeAction, null);
+  const [verification, verifyCode] = useActionState(verifyFounderPasscodeAction, null);
 
   if (!request?.email) {
     return (

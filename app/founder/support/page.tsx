@@ -5,7 +5,10 @@ import { prisma } from "@/lib/db";
 import { Card, PageHeader } from "@/components/ui";
 import { SUPPORT_CATEGORY_LABEL, type SupportCategory } from "@/lib/types";
 
-export default async function FounderSupportListPage({ searchParams }: { searchParams: { page?: string; filter?: string } }) {
+export default async function FounderSupportListPage(props: {
+  searchParams: Promise<{ page?: string; filter?: string }>;
+}) {
+  const searchParams = await props.searchParams;
   await requireFounder();
   const total = await prisma.supportRequest.count();
   const page = pageNumber(searchParams.page, total);

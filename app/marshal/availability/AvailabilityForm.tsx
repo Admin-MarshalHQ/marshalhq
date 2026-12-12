@@ -1,6 +1,7 @@
 "use client";
 
-import { useFormState, useFormStatus } from "react-dom";
+import { useActionState } from "react";
+import { useFormStatus } from "react-dom";
 import { Alert, Button, Field } from "@/components/ui";
 import { addAvailabilityBlockAction } from "@/app/actions/availability";
 
@@ -14,7 +15,7 @@ function Submit() {
 }
 
 export default function AvailabilityForm() {
-  const [state, action] = useFormState(addAvailabilityBlockAction, null);
+  const [state, action] = useActionState(addAvailabilityBlockAction, null);
   return (
     <form action={action} className="space-y-4">
       {state?.error && <Alert tone="danger">{state.error}</Alert>}

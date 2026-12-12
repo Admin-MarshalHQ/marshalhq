@@ -139,7 +139,8 @@ try {
     const security = readFileSync('prisma/pilot-security.sql', 'utf8');
     const supplemental = security.slice(security.indexOf('CREATE FUNCTION public.setru_disable_sessions'), security.lastIndexOf('COMMIT;'));
     assert(supplemental.startsWith('CREATE FUNCTION'), 'Pilot security SQL is missing the disable-session trigger');
-    checked(process.execPath, ['./node_modules/prisma/build/index.js', 'db', 'execute', '--schema', 'prisma/schema.prisma', '--stdin'], { input: supplemental });
+    const hardening = readFileSync('prisma/session-trigger-search-path.sql', 'utf8');
+    checked(process.execPath, ['./node_modules/prisma/build/index.js', 'db', 'execute', '--schema', 'prisma/schema.prisma', '--stdin'], { input: supplemental + '\n' + hardening });
   };
   setupDatabase('setru_browser');
   db = new PrismaClient({ datasourceUrl: env.DATABASE_URL });
@@ -167,7 +168,7 @@ try {
   if (process.argv.includes('--checks')) {
     setupDatabase('setru_qa');
     const tests = [
-      'booking-integrity.test.cjs', 'booking-wrap-cancellation.test.cjs', 'email-verification.test.cjs',
+      'security-dependencies.test.cjs', 'booking-integrity.test.cjs', 'booking-wrap-cancellation.test.cjs', 'email-verification.test.cjs',
       'functional-bug-log.test.cjs', 'pilot-security.test.cjs', 'private-pilot-admission.test.cjs',
       'privacy-review.test.cjs', 'public-intake-hold.test.cjs', 'vacancy-release.test.cjs', 'shift-mail-retry.test.cjs',
       'workspace_regression_tests.ts', 'auth_email_tests.ts', 'demo-regression.test.ts',

@@ -1,6 +1,7 @@
 "use client";
 
-import { useFormState, useFormStatus } from "react-dom";
+import { useActionState } from "react";
+import { useFormStatus } from "react-dom";
 import { saveManagerProfileAction } from "@/app/actions/profile";
 import { Alert, Button, Field } from "@/components/ui";
 
@@ -20,7 +21,7 @@ export default function ManagerProfileForm({
   companyName: string;
   displayName: string;
 }) {
-  const [state, action] = useFormState(saveManagerProfileAction, null);
+  const [state, action] = useActionState(saveManagerProfileAction, null);
   return (
     <form action={action} className="space-y-5">
       {state?.error && <Alert tone="danger">{state.error}</Alert>}

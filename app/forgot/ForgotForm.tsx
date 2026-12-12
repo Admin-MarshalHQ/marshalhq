@@ -1,6 +1,7 @@
 "use client";
 
-import { useFormState, useFormStatus } from "react-dom";
+import { useActionState } from "react";
+import { useFormStatus } from "react-dom";
 import { requestPasswordResetAction } from "@/app/actions/recovery";
 import { Button, Field } from "@/components/ui";
 
@@ -14,7 +15,7 @@ function Submit() {
 }
 
 export default function ForgotForm() {
-  const [, action] = useFormState(requestPasswordResetAction, null);
+  const [, action] = useActionState(requestPasswordResetAction, null);
   return (
     <form action={action} className="space-y-4">
       <Field label="Email">

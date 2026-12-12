@@ -1,7 +1,7 @@
 "use client";
 
-import { useState } from "react";
-import { useFormState, useFormStatus } from "react-dom";
+import { useActionState, useState } from "react";
+import { useFormStatus } from "react-dom";
 import { Alert, Button, Field } from "@/components/ui";
 import { submitReviewAction } from "@/app/actions/reviews";
 
@@ -48,7 +48,7 @@ export default function ReviewForm({
   /** Multi-marshal shifts: the manager picks an eligible marshal for this review. */
   subjects?: { id: string; label: string }[];
 }) {
-  const [state, action] = useFormState(submitReviewAction, null);
+  const [state, action] = useActionState(submitReviewAction, null);
   const hasChoice = subjects && subjects.length > 1;
   const [selected, setSelected] = useState("");
   const subject = hasChoice ? subjects.find(person => person.id === selected)?.label : subjectLabel;

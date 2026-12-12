@@ -6,9 +6,7 @@ export default async function FounderLayout({
 }: {
   children: React.ReactNode;
 }) {
-  // Re-assert the founder guard at layout level — middleware is the primary
-  // gate, but a server-side check here means every founder page renders with
-  // a verified session even if middleware config changes later.
+  // Verify the current founder session on the server independently of the proxy.
   await requireFounder();
   return (
     <div>

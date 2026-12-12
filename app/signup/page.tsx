@@ -6,7 +6,10 @@ import SignupForm from "./SignupForm";
 
 export const metadata: Metadata = { title: "Create an account" };
 
-export default function SignupPage({searchParams}: {searchParams: {role?: string}}) {
+export default async function SignupPage(props: {
+  searchParams: Promise<{role?: string}>;
+}) {
+  const searchParams = await props.searchParams;
   if (intakeHeld()) {
     return <div className="mx-auto max-w-md">
       <PageHeader title="Registration is paused" subtitle="Explore Setru with sample shifts and profiles. No account is needed." />

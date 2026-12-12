@@ -42,13 +42,12 @@ import { ratingSummary } from "@/lib/reviews";
 import { marshalApplicationOutcome } from "@/lib/application-outcome";
 import { shiftStartDateTime } from "@/lib/state";
 
-export default async function MyApplicationDetail({
-  params,
-  searchParams,
-}: {
-  params: { id: string };
-  searchParams: { withdraw?: string; reviewed?: string };
+export default async function MyApplicationDetail(props: {
+  params: Promise<{ id: string }>;
+  searchParams: Promise<{ withdraw?: string; reviewed?: string }>;
 }) {
+  const params = await props.params;
+  const searchParams = await props.searchParams;
   const user = await requireRole("MARSHAL");
   const app = await prisma.application.findUnique({
     where: { id: params.id },

@@ -24,13 +24,12 @@ import ReviewForm from "@/components/ReviewForm";
 import { StarRatingDisplay } from "@/components/StarRating";
 import { ratingSummary } from "@/lib/reviews";
 
-export default async function BookingPage({
-  params,
-  searchParams,
-}: {
-  params: { id: string };
-  searchParams: { reviewed?: string };
+export default async function BookingPage(props: {
+  params: Promise<{ id: string }>;
+  searchParams: Promise<{ reviewed?: string }>;
 }) {
+  const params = await props.params;
+  const searchParams = await props.searchParams;
   const user = await requireRole("MANAGER");
   const shift = await prisma.shift.findUnique({
     where: { id: params.id },

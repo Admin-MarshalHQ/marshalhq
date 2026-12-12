@@ -1,6 +1,7 @@
 "use client";
 
-import { useFormState, useFormStatus } from "react-dom";
+import { useActionState } from "react";
+import { useFormStatus } from "react-dom";
 import { updateMarshalProfileNoteAction } from "@/app/actions/founder";
 import { Alert, Button, Field } from "@/components/ui";
 
@@ -21,7 +22,7 @@ export default function MarshalProfileNoteForm({
   initialNote: string;
 }) {
   const bound = updateMarshalProfileNoteAction.bind(null, profileId);
-  const [state, action] = useFormState(bound, null);
+  const [state, action] = useActionState(bound, null);
   return (
     <form action={action} className="space-y-3">
       {state?.error && <Alert tone="danger">{state.error}</Alert>}
