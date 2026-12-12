@@ -1,7 +1,7 @@
 "use client";
 
-import { useState } from "react";
-import { useFormState, useFormStatus } from "react-dom";
+import { useActionState, useState } from "react";
+import { useFormStatus } from "react-dom";
 import { signupAction } from "@/app/actions/auth";
 import { Alert, Button, Field } from "@/components/ui";
 
@@ -21,7 +21,7 @@ function Submit({ role }: { role: "MANAGER" | "MARSHAL" | null }) {
 }
 
 export default function SignupForm({ initialRole }: { initialRole: "MANAGER" | "MARSHAL" | null }) {
-  const [state, action] = useFormState(signupAction, null);
+  const [state, action] = useActionState(signupAction, null);
   const [role, setRole] = useState<"MANAGER" | "MARSHAL" | null>(initialRole);
 
   return (

@@ -1,7 +1,7 @@
 "use client";
 
-import { useState } from "react";
-import { useFormState, useFormStatus } from "react-dom";
+import { useActionState, useState } from "react";
+import { useFormStatus } from "react-dom";
 import { Button } from "@/components/ui";
 import { Icon } from "@/components/Icon";
 import { submitWaitlistEntryAction } from "@/app/actions/waitlist";
@@ -21,7 +21,7 @@ function JoinButton() {
 }
 
 export default function EarlyAccessForm() {
-  const [state, action] = useFormState(submitWaitlistEntryAction, null);
+  const [state, action] = useActionState(submitWaitlistEntryAction, null);
   const [role, select] = useState("");
   return (
     <form action={action} className="waitlist-form" aria-label="Join the private beta waitlist">

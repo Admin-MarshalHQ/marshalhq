@@ -71,9 +71,13 @@ SELECT
    ('AttendanceChange','FounderLoginPasscode','FounderSession','MailDelivery','RequestBudget'))
   AND NOT EXISTS (SELECT 1 FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace
                   WHERE n.nspname='public' AND c.relname IN ('PilotJoinCode','PilotAgreement','VacancyRelease') AND NOT c.relrowsecurity)
-  AND EXISTS (SELECT 1 FROM pg_catalog.pg_trigger
-              WHERE tgrelid='public."User"'::regclass AND tgname='setru_disable_sessions'
-              AND tgenabled IN ('O','A') AND NOT tgisinternal)
+  AND EXISTS (SELECT 1 FROM pg_catalog.pg_trigger t
+              JOIN pg_catalog.pg_proc p ON p.oid = t.tgfoid
+              WHERE t.tgrelid='public."User"'::regclass AND t.tgname='setru_disable_sessions'
+              AND t.tgenabled IN ('O','A') AND NOT t.tgisinternal
+              AND p.oid=to_regprocedure('public.setru_disable_sessions()')
+              AND NOT p.prosecdef
+              AND 'search_path=pg_catalog, pg_temp'=ANY(p.proconfig))
   AND to_regclass('public."Application"') IS NOT NULL
   AND to_regclass('public."Shift"') IS NOT NULL
   AND to_regclass('public."SupportRequest"') IS NOT NULL;

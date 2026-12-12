@@ -1,8 +1,8 @@
 "use client";
 
 import { formatShiftBlock } from "@/lib/format";
-import { useState } from "react";
-import { useFormState, useFormStatus } from "react-dom";
+import { useActionState, useState } from "react";
+import { useFormStatus } from "react-dom";
 import { Alert, Button, Field, FormSection } from "@/components/ui";
 import type { Shift } from "@prisma/client";
 import type { ShiftActionState } from "@/app/actions/shifts";
@@ -59,7 +59,7 @@ export default function ShiftForm({
   >;
   submitLabel: string;
 }) {
-  const [state, a] = useFormState(action, null);
+  const [state, a] = useActionState(action, null);
   const [dutiesLen, setDutiesLen] = useState(shift?.duties?.length ?? 0);
   const [notesLen, setNotesLen] = useState(
     shift?.experienceNotes?.length ?? 0,

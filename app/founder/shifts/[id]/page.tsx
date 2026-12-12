@@ -29,12 +29,12 @@ import { setShiftPausedAction } from "@/app/actions/founder";
 import ConfirmButton from "@/components/ConfirmButton";
 import ShiftNoteForm from "./ShiftNoteForm";
 
-export default async function FounderShiftDetailPage({
-  params, searchParams,
-}: {
-  params: { id: string };
-  searchParams: { attendance?: string; restore?: string; releaseReview?: string; vacancyRelease?: string };
+export default async function FounderShiftDetailPage(props: {
+  params: Promise<{ id: string }>;
+  searchParams: Promise<{ attendance?: string; restore?: string; releaseReview?: string; vacancyRelease?: string }>;
 }) {
+  const params = await props.params;
+  const searchParams = await props.searchParams;
   await requireFounder();
   const shift = await prisma.shift.findUnique({
     where: { id: params.id },

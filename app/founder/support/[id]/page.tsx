@@ -8,11 +8,12 @@ import { setSupportRequestResolvedAction, withdrawWaitlistByRequest } from "@/ap
 import { SUPPORT_CATEGORY_LABEL, type SupportCategory } from "@/lib/types";
 import SupportNoteForm from "./SupportNoteForm";
 
-export default async function FounderSupportDetailPage({
-  params, searchParams,
-}: {
-  params: { id: string }; searchParams: { triage?: string };
+export default async function FounderSupportDetailPage(props: {
+  params: Promise<{ id: string }>;
+  searchParams: Promise<{ triage?: string }>;
 }) {
+  const params = await props.params;
+  const searchParams = await props.searchParams;
   await requireFounder();
   const request = await prisma.supportRequest.findUnique({
     where: { id: params.id },

@@ -1,7 +1,7 @@
 "use client";
 
-import { useState } from "react";
-import { useFormState, useFormStatus } from "react-dom";
+import { useActionState, useState } from "react";
+import { useFormStatus } from "react-dom";
 import { Alert, Button, Field, FormSection } from "@/components/ui";
 import type { MarshalProfile } from "@prisma/client";
 import { saveMarshalProfileAction } from "@/app/actions/profile";
@@ -27,7 +27,7 @@ export default function MarshalProfileForm({
   profile: Pick<MarshalProfile, "fullName" | "baseLocation" | "travelRadiusMiles" | "experienceSummary" |
     "availability" | "hasTransport" | "hasDriversLicence" | "training"> | null;
 }) {
-  const [state, action] = useFormState(saveMarshalProfileAction, null);
+  const [state, action] = useActionState(saveMarshalProfileAction, null);
   const [summaryLen, setSummaryLen] = useState(
     profile?.experienceSummary?.length ?? 0,
   );

@@ -20,7 +20,7 @@ class Exhausted extends Error {}
 export async function allowRequest(operation: keyof typeof limits, email: string, requestHeaders?: Pick<Headers, "get">) {
   const secret = process.env.AUTH_SECRET ?? process.env.NEXTAUTH_SECRET;
   if (!secret) return false;
-  const source = process.env.VERCEL === "1" ? (requestHeaders ?? headers()).get("x-vercel-forwarded-for") : null;
+  const source = process.env.VERCEL === "1" ? (requestHeaders ?? await headers()).get("x-vercel-forwarded-for") : null;
   const keys = ["global", "source:" + (source || "shared"), "email:" + email.trim().toLowerCase()];
   const [sourceLimit, accountLimit, globalLimit] = limits[operation];
   const maxima = [globalLimit, sourceLimit, accountLimit];

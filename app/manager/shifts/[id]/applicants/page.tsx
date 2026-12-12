@@ -18,11 +18,10 @@ import { AVAILABILITY_LABEL } from "@/lib/state";
 import type { Availability } from "@/lib/types";
 import { capacityLabel } from "@/lib/capacity";
 
-export default async function ApplicantReviewPage({
-  params,
-}: {
-  params: { id: string };
+export default async function ApplicantReviewPage(props: {
+  params: Promise<{ id: string }>;
 }) {
+  const params = await props.params;
   const user = await requireAgreedRole("MANAGER");
   const visibleApplications = await managerApplicationAccess(user.id);
   // Contact-release invariant, enforced structurally: this page must never

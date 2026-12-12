@@ -34,13 +34,12 @@ import {
 } from "@/lib/copy";
 import ApplyForm from "./ApplyForm";
 
-export default async function MarshalShiftDetailPage({
-  params,
-  searchParams,
-}: {
-  params: { id: string };
-  searchParams: { applied?: string };
+export default async function MarshalShiftDetailPage(props: {
+  params: Promise<{ id: string }>;
+  searchParams: Promise<{ applied?: string }>;
 }) {
+  const params = await props.params;
+  const searchParams = await props.searchParams;
   const user = await requireAgreedRole("MARSHAL");
   const shift = await prisma.shift.findUnique({
     where: { id: params.id },

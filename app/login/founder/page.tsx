@@ -5,7 +5,10 @@ import FounderLoginForm from "./FounderLoginForm";
 
 export const metadata: Metadata = { title: "Founder login" };
 
-export default function FounderLoginPage({ searchParams }: { searchParams: { next?: string } }) {
+export default async function FounderLoginPage(props: {
+  searchParams: Promise<{ next?: string }>;
+}) {
+  const searchParams = await props.searchParams;
   return (
     <div className="mx-auto max-w-md">
       <PageHeader title="Founder login" subtitle="Sign in with a one-time code sent to your email." />

@@ -49,7 +49,7 @@ export async function requireFounder(fresh = false, returnTo = "/founder") {
 
 // Defence-in-depth: a small hardcoded list of reserved addresses that public
 // signup must always refuse, regardless of FOUNDER_EMAILS. The deployed env
-// is the source of truth for actual founder access (middleware, requireFounder)
+// is the source of truth for actual founder access (proxy, requireFounder)
 // — this list exists only so a misconfigured or empty FOUNDER_EMAILS cannot
 // turn the public signup form into a founder-account creation path.
 //

@@ -1,7 +1,7 @@
 "use client";
 
-import { useState } from "react";
-import { useFormState, useFormStatus } from "react-dom";
+import { useActionState, useState } from "react";
+import { useFormStatus } from "react-dom";
 import { Alert, Button, Field } from "@/components/ui";
 import { applyToShiftAction } from "@/app/actions/hiring";
 import {
@@ -27,7 +27,7 @@ export default function ApplyForm({
   limitedAvailability?: boolean;
   unavailableDatesConflict?: boolean;
 }) {
-  const [state, action] = useFormState(applyToShiftAction, null);
+  const [state, action] = useActionState(applyToShiftAction, null);
   const [noteLen, setNoteLen] = useState(0);
   return (
     <form action={action} className="mt-2 space-y-3">

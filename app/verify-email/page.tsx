@@ -5,11 +5,10 @@ import { redirect } from "next/navigation";
 import { Alert, Button, Card, PageHeader } from "@/components/ui";
 import { resendVerificationAction } from "@/app/actions/verification";
 
-export default async function VerifyEmailPage({
-  searchParams,
-}: {
-  searchParams: { delivery?: string };
+export default async function VerifyEmailPage(props: {
+  searchParams: Promise<{ delivery?: string }>;
 }) {
+  const searchParams = await props.searchParams;
   const session = await auth();
   if (!session?.user?.id) redirect("/login");
   const user = await prisma.user.findUnique({

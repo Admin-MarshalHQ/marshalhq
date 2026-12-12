@@ -6,11 +6,10 @@ import { Card, DL, PageHeader } from "@/components/ui";
 import { formatPhone } from "@/lib/phone";
 import ManagerNoteForm from "./ManagerNoteForm";
 
-export default async function FounderManagerUserPage({
-  params,
-}: {
-  params: { id: string };
+export default async function FounderManagerUserPage(props: {
+  params: Promise<{ id: string }>;
 }) {
+  const params = await props.params;
   await requireFounder();
   // The id here is the managerProfile id (that's what we link to from the
   // user list). We also load the owning user so the panel can show the login

@@ -29,7 +29,7 @@ type SessionClaims = {
   founderPasscode?: boolean;
 };
 
-// Shared with Edge middleware. Credential checks run only on the server.
+// Shared with the request proxy. Credential checks run only on the server.
 export const authConfig = {
   session: { strategy: "jwt" },
   pages: { signIn: "/login" },

@@ -6,7 +6,10 @@ import { prisma } from "@/lib/db";
 import { Card, PageHeader, ShiftStatusBadge } from "@/components/ui";
 import { formatRate, formatShiftBlock } from "@/lib/format";
 
-export default async function FounderShiftsPage({ searchParams }: { searchParams: { page?: string; filter?: string } }) {
+export default async function FounderShiftsPage(props: {
+  searchParams: Promise<{ page?: string; filter?: string }>;
+}) {
+  const searchParams = await props.searchParams;
   await requireFounder();
   const disputes = searchParams.filter === "disputes";
   const where = disputes ? { applications: { some: { status: "ACCEPTED", attendance: { in: ["UNRESOLVED", "WORKED_FLAGGED", "PARTIAL_FLAGGED", disputedRelease] } } } } : {};

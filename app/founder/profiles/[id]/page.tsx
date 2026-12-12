@@ -11,11 +11,10 @@ import { setMarshalProfilePausedAction } from "@/app/actions/founder";
 import ConfirmButton from "@/components/ConfirmButton";
 import MarshalProfileNoteForm from "./MarshalProfileNoteForm";
 
-export default async function FounderMarshalProfileDetailPage({
-  params,
-}: {
-  params: { id: string };
+export default async function FounderMarshalProfileDetailPage(props: {
+  params: Promise<{ id: string }>;
 }) {
+  const params = await props.params;
   await requireFounder();
   const profile = await prisma.marshalProfile.findUnique({
     where: { id: params.id },

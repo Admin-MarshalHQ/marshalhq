@@ -58,13 +58,12 @@ import {
   REVERT_BLOCKED_TITLE,
 } from "@/lib/copy";
 
-export default async function ManagerShiftDetailPage({
-  params,
-  searchParams,
-}: {
-  params: { id: string };
-  searchParams: { release?: string; dropout?: string; close?: string; attendance?: string; revertBlocked?: string; publishBlocked?: string };
+export default async function ManagerShiftDetailPage(props: {
+  params: Promise<{ id: string }>;
+  searchParams: Promise<{ release?: string; dropout?: string; close?: string; attendance?: string; revertBlocked?: string; publishBlocked?: string }>;
 }) {
+  const params = await props.params;
+  const searchParams = await props.searchParams;
   const user = await requireRole("MANAGER");
   const visibleApplications = await managerApplicationAccess(user.id);
   const shift = await prisma.shift.findFirst({

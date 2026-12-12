@@ -5,11 +5,10 @@ import { hashResetToken } from "@/lib/reset";
 import { Card, PageHeader } from "@/components/ui";
 import ResetForm from "./ResetForm";
 
-export default async function ResetPage({
-  params,
-}: {
-  params: { token: string };
+export default async function ResetPage(props: {
+  params: Promise<{ token: string }>;
 }) {
+  const params = await props.params;
   // Validate the token up-front so we can show the expiry state without
   // exposing any user information (no email, no "user x" messaging).
   const tokenHash = hashResetToken(params.token);

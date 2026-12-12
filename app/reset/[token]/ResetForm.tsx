@@ -1,6 +1,7 @@
 "use client";
 
-import { useFormState, useFormStatus } from "react-dom";
+import { useActionState } from "react";
+import { useFormStatus } from "react-dom";
 import { completePasswordResetAction } from "@/app/actions/recovery";
 import { Alert, Button, Field } from "@/components/ui";
 
@@ -14,7 +15,7 @@ function Submit() {
 }
 
 export default function ResetForm({ token }: { token: string }) {
-  const [state, action] = useFormState(completePasswordResetAction, null);
+  const [state, action] = useActionState(completePasswordResetAction, null);
   return (
     <form action={action} className="space-y-4">
       {state?.error && <Alert tone="danger">{state.error}</Alert>}

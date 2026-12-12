@@ -1,11 +1,11 @@
 import NextAuth from "next-auth";
-import { NextResponse, type NextRequest } from "next/server";
+import { NextResponse, type NextRequest, type NextFetchEvent } from "next/server";
 import { authConfig } from "@/lib/auth-config";
 import { isFounderEmail, isFounderSession } from "@/lib/founder-identity";
 
 const { auth } = NextAuth(authConfig);
 
-const accountMiddleware = auth((req) => {
+const accountProxy = auth((req, _event: NextFetchEvent) => {
   const { nextUrl } = req;
   const isAuthed = !!req.auth?.user;
   const email = req.auth?.user?.email;
@@ -63,7 +63,7 @@ const accountMiddleware = auth((req) => {
   return NextResponse.next();
 });
 
-export default function middleware(req: NextRequest) {
+export default function proxy(req: NextRequest, event: NextFetchEvent) {
   // Render the public sample with an anonymous shell even if this browser
   // also has an active pilot session. Never modify the browser's cookies.
   if (req.nextUrl.pathname === "/demo") {
@@ -75,7 +75,7 @@ export default function middleware(req: NextRequest) {
     headers.delete("authorization");
     return NextResponse.next({ request: { headers } });
   }
-  return accountMiddleware(req, {});
+  return accountProxy(req, event);
 }
 
 export const config = {

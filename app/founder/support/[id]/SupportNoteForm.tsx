@@ -1,7 +1,7 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { useFormState, useFormStatus } from "react-dom";
+import { useActionState, useEffect, useState } from "react";
+import { useFormStatus } from "react-dom";
 import { updateSupportRequestNoteAction } from "@/app/actions/founder";
 import { Alert, Button, Field } from "@/components/ui";
 
@@ -22,7 +22,7 @@ export default function SupportNoteForm({
   initialNote: string; initialRevision: number;
 }) {
   const bound = updateSupportRequestNoteAction.bind(null, requestId);
-  const [state, action] = useFormState(bound, null);
+  const [state, action] = useActionState(bound, null);
   const [note, setNote] = useState(initialNote);
   const [revision, setRevision] = useState(initialRevision);
   useEffect(() => {

@@ -38,13 +38,12 @@ import {
 import type { ApplicationStatus, Availability } from "@/lib/types";
 import { capacityLabel, hasOpenSlot } from "@/lib/capacity";
 
-export default async function ApplicantDetailPage({
-  params,
-  searchParams,
-}: {
-  params: { id: string; appId: string };
-  searchParams: { stale?: string; conflict?: string };
+export default async function ApplicantDetailPage(props: {
+  params: Promise<{ id: string; appId: string }>;
+  searchParams: Promise<{ stale?: string; conflict?: string }>;
 }) {
+  const params = await props.params;
+  const searchParams = await props.searchParams;
   const user = await requireAgreedRole("MANAGER");
   const visibleApplications = await managerApplicationAccess(user.id);
   const shift = await prisma.shift.findUnique({ where: { id: params.id } });

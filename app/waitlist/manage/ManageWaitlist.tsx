@@ -1,8 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
-import { useFormState, useFormStatus } from "react-dom";
+import { useActionState, useEffect, useState } from "react";
+import { useFormStatus } from "react-dom";
 import { manageWaitlistAction } from "@/app/actions/waitlist";
 import { Button, ButtonLink, Card, PageHeader } from "@/components/ui";
 
@@ -28,7 +28,7 @@ export default function ManageWaitlist() {
 }
 
 function RequestForm({ proof }: { proof: string | null }) {
-  const [result, action] = useFormState(manageWaitlistAction, null);
+  const [result, action] = useActionState(manageWaitlistAction, null);
   const left = result === "withdrawn";
   const confirmed = result === "confirmed";
   const invalid = proof === "" || result === "invalid";

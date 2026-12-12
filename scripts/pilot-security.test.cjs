@@ -1,4 +1,4 @@
-// Apply prisma/pilot-security.sql to the disposable baseline before running.
+// Apply prisma/pilot-security.sql and prisma/session-trigger-search-path.sql to the disposable baseline before running.
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const { randomUUID } = require("node:crypto");
@@ -33,7 +33,20 @@ test("session recovery, founder revocation and public intake controls", async t 
   assert.equal(await validateSession(claims), null);
   claims.sessionVersion = 1;
   assert.ok(await validateSession(claims));
-  await prisma.user.update({ where: { id: user.id }, data: { disabledAt: new Date() } });
+  const [trigger] = await prisma.$queryRaw`
+    SELECT p.proconfig, p.prosecdef FROM pg_catalog.pg_proc AS p
+    JOIN pg_catalog.pg_trigger AS t ON t.tgfoid = p.oid
+    WHERE p.oid = 'public.setru_disable_sessions()'::regprocedure
+      AND t.tgrelid = 'public."User"'::regclass AND t.tgenabled IN ('O','A')
+      AND t.tgname = 'setru_disable_sessions'`;
+  assert.equal(trigger.prosecdef, false);
+  assert.ok(trigger.proconfig.includes("search_path=pg_catalog, pg_temp"));
+  await prisma.founderLoginPasscode.create({ data: {
+    userId: user.id, challengeId: randomUUID(), issuedAt: new Date(), expiresAt: resetExpiry(),
+  } });
+  const disabled = await prisma.user.update({ where: { id: user.id }, data: { disabledAt: new Date() } });
+  assert.equal(disabled.sessionVersion, claims.sessionVersion + 1);
+  assert.equal(await prisma.founderLoginPasscode.findUnique({ where: { userId: user.id } }), null);
   assert.equal(await validateSession(claims), null);
   await prisma.user.update({ where: { id: user.id }, data: { disabledAt: null } });
   assert.equal(await validateSession(claims), null);

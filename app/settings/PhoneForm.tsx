@@ -1,6 +1,7 @@
 "use client";
 
-import { useFormState, useFormStatus } from "react-dom";
+import { useActionState } from "react";
+import { useFormStatus } from "react-dom";
 import { saveAccountPhoneAction } from "@/app/actions/profile";
 import { Alert, Button, Field } from "@/components/ui";
 
@@ -14,7 +15,7 @@ function Submit() {
 }
 
 export default function PhoneForm({ phone }: { phone: string | null }) {
-  const [state, action] = useFormState(saveAccountPhoneAction, null);
+  const [state, action] = useActionState(saveAccountPhoneAction, null);
   return (
     <form action={action} className="space-y-3">
       {state?.error && <Alert tone="danger">{state.error}</Alert>}
