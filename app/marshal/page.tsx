@@ -1,6 +1,7 @@
 import { hiringOpen } from "@/lib/workspace-shifts";
 import { worked } from "@/lib/attendance";
 import type { Metadata } from "next";
+import { marshalApplications } from "@/lib/hiring-status";
 import { requireRole } from "@/lib/access";
 import { prisma } from "@/lib/db";
 import {
@@ -23,11 +24,7 @@ export default async function MarshalHome() {
   const profile = await prisma.marshalProfile.findUnique({
     where: { userId: user.id },
   });
-  const apps = await prisma.application.findMany({
-    where: { marshalId: user.id },
-    orderBy: { appliedAt: "desc" },
-    include: { shift: true },
-  });
+  const apps = await marshalApplications(user.id);
 
   const booked = currentBookings(apps, new Date());
   const awaitingDecision = apps.filter((a) => a.status === "APPLIED" && hiringOpen(a.shift));

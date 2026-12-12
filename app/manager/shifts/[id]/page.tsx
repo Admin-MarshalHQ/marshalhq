@@ -10,6 +10,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { requireRole } from "@/lib/access";
 import { prisma } from "@/lib/db";
+import { currentClearance, hiringHeld } from "@/lib/hiring-status";
 import {
   Alert,
   Button,
@@ -73,18 +74,20 @@ export default async function ManagerShiftDetailPage({
       applications: {
         where: { AND: [visibleApplications], status: { in: ["APPLIED", "ACCEPTED"] } },
         include: {
+          _count: { select: { attendanceChanges: true } },
           marshal: { select: { marshalProfile: { select: { fullName: true, paused: true } } } },
         },
       },
     },
   });
   if (!shift || shift.managerId !== user.id) notFound();
+  const held = hiringHeld(shift, await currentClearance());
 
   // Paused marshal profiles are excluded from the pending list the manager
   // sees and acts on — accepting a paused marshal should never happen through
   // the normal flow.
   const pending = shift.applications.filter(
-    (a) => hiringOpen(shift) && a.status === "APPLIED" && !a.marshal.marshalProfile?.paused,
+    (a) => !held && hiringOpen(shift) && a.status === "APPLIED" && !a.marshal.marshalProfile?.paused,
   );
   const acceptedApps = shift.applications.filter((a) => a.status === "ACCEPTED");
   const bookedCount = acceptedApps.length;
@@ -119,7 +122,7 @@ export default async function ManagerShiftDetailPage({
           shift.dailyStartTime,
           shift.dailyEndTime,
         )}`}
-        action={<ShiftStatusBadge status={shift.status} />}
+        action={<ShiftStatusBadge status={shift.status} held={held} />}
       />
 
       <ShiftEmailStatus shiftId={shift.id} />
@@ -162,6 +165,9 @@ export default async function ManagerShiftDetailPage({
         </div>
       )}
 
+      {held && !shift.paused && (
+        <Alert tone="warn">New applications and hiring decisions are on hold. Pending applications are hidden. Existing bookings are unchanged.</Alert>
+      )}
       {shift.paused && (
         <div className="mb-4">
           <Alert tone="warn">
@@ -260,11 +266,11 @@ export default async function ManagerShiftDetailPage({
               )}
               {shift.status === "OPEN" && (
                 <>
-                  <ButtonLink
-                    href={`/manager/shifts/${shift.id}/applicants`}
-                  >
-                    Review applicants ({pending.length})
-                  </ButtonLink>
+                  {!held && (
+                    <ButtonLink href={`/manager/shifts/${shift.id}/applicants`}>
+                      Review applicants ({pending.length})
+                    </ButtonLink>
+                  )}
                   {acceptedApps.length > 0 && (
                     <ButtonLink
                       href={`/manager/shifts/${shift.id}/booking`}
@@ -305,7 +311,8 @@ export default async function ManagerShiftDetailPage({
                 callDate={attendanceDate ? callKey(attendanceDate) : undefined} finishOnly={multi && !attendanceDate}
                 action={completeShiftAction.bind(null, shift.id)} />}
               {inRun && firstRelease <= shift.endDate && acceptedApps.filter(app => !app.releasedFrom).map(app =>
-                <form key={app.id} className="space-y-2 border-t border-line pt-3" action={releaseRemainingCallsAction.bind(null, shift.id, app.id)}>
+                <form key={`${app.id}:${app._count.attendanceChanges}`} className="space-y-2 border-t border-line pt-3"
+                  action={releaseRemainingCallsAction.bind(null, shift.id, app.id, app._count.attendanceChanges)}>
                   <h3 className="font-bold">Release remaining calls · {app.marshal.marshalProfile?.fullName}</h3>
                   <label className="block">First call they will miss<input type="date" name="releaseDate" min={callKey(firstRelease)} max={callKey(shift.endDate)} required /></label>
                   <p className="text-xs text-ink-muted">Use this once agreed with the marshal. They will be notified. Earlier calls keep their attendance record. Post any replacement calls as a new shift.</p>
@@ -360,7 +367,7 @@ export default async function ManagerShiftDetailPage({
                       action={stopRecruitmentAction.bind(null, shift.id)}
                       triggerLabel="Stop recruitment"
                       title="Stop taking applications?"
-                      description="Everyone already booked keeps their place. Pending applicants will be told they were not selected."
+                      description="Everyone already booked keeps their place. Pending applicants will be told that recruitment has ended."
                       confirmLabel="Stop recruitment"
                       variant="secondary"
                     />

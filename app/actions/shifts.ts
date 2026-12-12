@@ -195,10 +195,10 @@ export async function stopRecruitmentAction(id: string) {
     });
     await tx.shift.update({ where: { id }, data: { status: "RECRUITMENT_STOPPED" } });
     await tx.application.updateMany({
-      where: { shiftId: id, status: "APPLIED" }, data: { status: "REJECTED", decidedAt: new Date() },
+      where: { shiftId: id, status: "APPLIED" }, data: { status: "RECRUITMENT_ENDED", decidedAt: new Date() },
     });
     for (const applicant of pending) {
-      queue.push(await saveNotice(tx, { userId: applicant.marshalId, kind: "APPLICATION_REJECTED",
+      queue.push(await saveNotice(tx, { userId: applicant.marshalId, kind: "SHIFT_STATUS_CHANGED",
         subject: `Recruitment closed: ${shift.productionName}`,
         body: "The manager has stopped recruiting. You were not booked for this shift." }, id));
     }
@@ -388,7 +388,7 @@ async function settleAttendance(id: string, form: FormData, managerId: string | 
     }
     if (managerId) {
       const pending = await tx.application.findMany({ where: { shiftId: id, status: "APPLIED" }, select: { marshalId: true } });
-      await tx.application.updateMany({ where: { shiftId: id, status: "APPLIED" }, data: { status: "REJECTED", decidedAt: new Date() } });
+      await tx.application.updateMany({ where: { shiftId: id, status: "APPLIED" }, data: { status: "SHIFT_ENDED", decidedAt: new Date() } });
       const notices = pending.map(({ marshalId }): NotifyParams => ({
         userId: marshalId, kind: "SHIFT_STATUS_CHANGED", subject: `Shift completed: ${shift.productionName}`,
         body: "This shift has ended and you were not booked. Your application is now closed.",
@@ -423,14 +423,15 @@ export async function reopenAfterDropoutAction(id: string, applicationId: string
     if (!beforeCall(shift)) return "started";
     const app = await tx.application.findFirst({ where: { id: applicationId, shiftId: id, status: "ACCEPTED" } });
     if (!app) return "stale";
-    await tx.application.update({ where: { id: app.id }, data: { status: "WITHDRAWN", decidedAt: new Date() } });
+    await tx.application.update({ where: { id: app.id }, data: { status: "MANAGER_REPORTED_DROPOUT", decidedAt: new Date() } });
     const remaining = shift.status === "RECRUITMENT_STOPPED"
       ? await tx.application.count({ where: { shiftId: id, status: "ACCEPTED" } })
       : 0;
     const nextStatus = shift.status === "RECRUITMENT_STOPPED" ? (remaining ? shift.status : "CLOSED") : "OPEN";
     await tx.shift.update({ where: { id }, data: { status: nextStatus } });
     const note: NotifyParams = { userId: app.marshalId, kind: "SHIFT_STATUS_CHANGED",
-      subject: `Booking withdrawn: ${shift.productionName}`,
+      subject: `Manager reported a dropout: ${shift.productionName}`,
+      link: `/marshal/applications/${app.id}`,
       body: "The manager recorded your withdrawal. Contact Setru support if this was unexpected." };
     queue.push(await saveNotice(tx, note, id));
     if (shift.status === "FILLED") queue.push(...await notifyPendingAfterDropout(tx, shift));
@@ -454,7 +455,7 @@ export async function retryShiftEmailAction(id: string) {
 
 // Keep past work on the original application when a marshal is released
 // mid-run. A replacement for the remaining calls gets a separate listing.
-export async function releaseRemainingCallsAction(id: string, bookingId: string, form: FormData) {
+export async function releaseRemainingCallsAction(id: string, bookingId: string, expectedChanges: number, form: FormData) {
   const managerId = await requireManagerId();
   const raw = String(form.get("releaseDate") ?? "");
   const date = new Date(raw);
@@ -465,7 +466,9 @@ export async function releaseRemainingCallsAction(id: string, bookingId: string,
     if (!shift || beforeCall(shift) || !Number.isFinite(+date) || callKey(date) !== raw ||
         date <= shift.startDate || date > shift.endDate || !beforeCall({ ...shift, startDate: date })) return false;
     const booking = await tx.application.findFirst({ where: { id: bookingId, shiftId: id, status: "ACCEPTED", releasedFrom: null } });
-    if (!booking) return false;
+    // A release followed by a restoration leaves releasedFrom null again.
+    // Compare the append-only history under the same shift lock as restoration.
+    if (!booking || await tx.attendanceChange.count({ where: { applicationId: bookingId } }) !== expectedChanges) return false;
     await tx.application.update({ where: { id: bookingId }, data: { releasedFrom: date } });
     await tx.attendanceChange.create({ data: { applicationId: booking.id, reviewerId: managerId,
       callDate: date, previous: null, outcome: "CALLS_RELEASED", reason: "Manager recorded an agreed release." } });

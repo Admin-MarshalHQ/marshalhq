@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import { useFormState, useFormStatus } from "react-dom";
 import { Alert, Button, Field } from "@/components/ui";
 import { submitReviewAction } from "@/app/actions/reviews";
@@ -49,6 +50,8 @@ export default function ReviewForm({
 }) {
   const [state, action] = useFormState(submitReviewAction, null);
   const hasChoice = subjects && subjects.length > 1;
+  const [selected, setSelected] = useState("");
+  const subject = hasChoice ? subjects.find(person => person.id === selected)?.label : subjectLabel;
   return (
     <form action={action} className="mt-2 space-y-3">
       {state?.error && <Alert tone="danger">{state.error}</Alert>}
@@ -61,7 +64,7 @@ export default function ReviewForm({
           label="Which marshal is this review about?"
           hint="One review per person for this booking"
         >
-          <select name="marshalId" required defaultValue="">
+          <select name="marshalId" required value={selected} onChange={event => setSelected(event.target.value)}>
             <option value="" disabled>
               Choose a booked marshal
             </option>
@@ -73,15 +76,19 @@ export default function ReviewForm({
           </select>
         </Field>
       )}
-      <StarInput label={hasChoice ? "Your rating" : `Your rating of ${subjectLabel}`} />
-      <Field label="Comment (optional)" hint="Describe your own experience. Report private concerns through Support.">
-        <textarea
-          name="comment"
-          maxLength={1000}
-          placeholder="Reliable, on time, easy to work with."
-        />
-      </Field>
-      <Submit />
+      {subject && (
+        <div key={hasChoice ? selected : marshalId ?? shiftId} className="space-y-3">
+          <StarInput label={`Your rating of ${subject}`} />
+          <Field label="Comment (optional)" hint="Describe your own experience. Report private concerns through Support.">
+            <textarea
+              name="comment"
+              maxLength={1000}
+              placeholder="Reliable, on time, easy to work with."
+            />
+          </Field>
+          <Submit />
+        </div>
+      )}
     </form>
   );
 }

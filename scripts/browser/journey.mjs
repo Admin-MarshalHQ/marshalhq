@@ -38,10 +38,11 @@ const displayDate = day => day.toLocaleDateString('en-GB', { timeZone: 'Europe/L
 const wrap = offset => `Final wrap ${displayDate(date(offset))} at 06:00`;
 const section = label => console.log(`PASS · ${label}`);
 
-export async function rehearse({ browser, base, expires, db, mail, restartPaused, changeCover }) {
+export async function rehearse({ browser, base, expires, db, mail, desktop, restartPaused, changeCover }) {
   const newPage = async () => {
     const { defaultBrowserType: _, ...mobile } = devices['Pixel 7'];
-    const context = await browser.newContext({ ...mobile, locale: 'en-GB', timezoneId: 'Europe/London', serviceWorkers: 'block' });
+    const device = desktop ? { viewport: { width: 1366, height: 900 } } : mobile;
+    const context = await browser.newContext({ ...device, locale: 'en-GB', timezoneId: 'Europe/London', serviceWorkers: 'block' });
     await context.route('**/*', route => new URL(route.request().url()).origin === base ? route.continue() : route.abort());
     const page = await context.newPage();
     page.setDefaultTimeout(15000);
@@ -126,6 +127,21 @@ export async function rehearse({ browser, base, expires, db, mail, restartPaused
   };
   const [manager, alex, bryn, casey, founder, visitor] = await Promise.all(Array.from({ length: 6 }, newPage));
   const [a, b, c] = people.marshals;
+  const skip = async page => {
+    const original = page.url();
+    await page.locator('.skip-link--app').focus();
+    await page.keyboard.press('Enter');
+    await page.locator('main:focus').waitFor();
+    assert(page.url() === original, 'Skip to content changed the current URL');
+  };
+  await go(visitor, '/demo#marshal/lockside');
+  await button(visitor, 'Send application').click();
+  await visitor.waitForURL(url => url.hash === '#marshal/dashboard');
+  await visitor.goto(base + '/demo#marshal/applications/lockside');
+  await shown(main(visitor), 'Application received');
+  await skip(visitor);
+  await shown(main(visitor), 'Application received');
+  section('Demo keyboard navigation preserves the current application');
   if (mail.compiled) {
     const email = 'early@example.invalid';
     const request = async (path, address, role) => {
@@ -152,9 +168,12 @@ export async function rehearse({ browser, base, expires, db, mail, restartPaused
     await button(visitor, 'Confirm my place').waitFor();
     await visitor.reload();
     assert.equal((await read()).consentToContact, false);
+    await button(visitor, 'Confirm my place').waitFor();
+    await skip(visitor);
     await button(visitor, 'Confirm my place').click();
     await shown(visitor, 'You’re on the waitlist');
     assert.equal((await read()).consentToContact, true);
+    await skip(visitor);
     await button(visitor, 'Leave the waitlist').click();
     await shown(visitor, 'You’ve left the waitlist');
     const removed = await read();
@@ -280,7 +299,8 @@ export async function rehearse({ browser, base, expires, db, mail, restartPaused
     await fill(founder, { evidenceRef: 'QA-ISOLATED', expiresAt: expires });
     for (const [, person] of applicants) {
       const choices = founder.getByRole('group', { name: new RegExp(person.name) });
-      for (const label of ['May see advert', 'May submit named application', 'May be booked']) await choices.getByLabel(label).check();
+      for (const label of ['May see advert', 'May submit named application']) await choices.getByLabel(label).check();
+      if (person !== c) await choices.getByLabel('May be booked').check();
     }
     await button(founder, 'Record checked clearances').click();
     await shown(founder, 'Clearances recorded.');
@@ -311,12 +331,30 @@ export async function rehearse({ browser, base, expires, db, mail, restartPaused
     }
     const applicantMail = await mail.get(people.manager.email, `New applicant: ${name}`);
     for (const [, person] of applicants) assert(!applicantMail.body.includes(person.name) && !applicantMail.body.includes(person.email));
+    if (verifyClearance) {
+      await details(manager, id, apps[2]);
+      await shown(main(manager), 'Booking clearance is outstanding');
+      assert.equal(await button(manager, 'Accept and book this marshal').count(), 0);
+      assert(await button(manager, 'Reject').isEnabled());
+      await noContact(manager, c);
+      await button(alex, 'Withdraw').click();
+    }
+    const checkStale = async (page, appId, count) => {
+      const notices = await db.notification.count();
+      await button(page.getByRole('dialog'), 'Withdraw').click();
+      await shown(main(page), 'Nothing was withdrawn');
+      await contact(page, people.manager);
+      assert.equal(await db.notification.count(), notices);
+      assert.equal((await db.application.findUniqueOrThrow({ where: { id: appId } })).status, 'ACCEPTED');
+      assert.equal(await db.application.count({ where: { shiftId: id, status: 'ACCEPTED' } }), count);
+    };
     await details(manager, id, apps[0]);
     await noContact(manager, a);
     await confirm(manager, 'Accept and book this marshal', 'Accept and book');
     await at(manager, `/manager/shifts/${id}/booking`);
     await contact(manager, a);
     await noContact(manager, b);
+    if (verifyClearance) await checkStale(alex, apps[0], 1);
     await application(alex, apps[0]);
     await contact(alex, people.manager);
     await noContact(alex, b);
@@ -333,6 +371,20 @@ export async function rehearse({ browser, base, expires, db, mail, restartPaused
       await shown(visitor, 'Private pilot admission is paused');
       await showShift(manager, id);
       await absent(main(manager), applicants[2][1].name);
+      await shown(main(manager), 'Hiring on hold');
+      await go(manager, '/manager');
+      await shown(main(manager), 'Hiring on hold');
+      await go(bryn, '/marshal');
+      await shown(main(bryn), 'Hiring on hold');
+      await absent(main(bryn), 'The manager can review your application');
+      await application(bryn, apps[1]);
+      await shown(main(bryn), 'Hiring on hold');
+      await go(manager, '/notifications');
+      await manager.locator(`a[href="/manager/shifts/${id}/applicants/${apps[1]}"]`).click();
+      await shown(main(manager), 'Application unavailable');
+      await absent(main(manager), b.name);
+      await main(manager).getByRole('link', { name: 'Back to shift' }).click();
+      await at(manager, `/manager/shifts/${id}`);
       await details(manager, id, apps[1]);
       await absent(main(manager), b.name);
       assert.equal(await button(manager, 'Accept and book this marshal').count(), 0);
@@ -348,10 +400,18 @@ export async function rehearse({ browser, base, expires, db, mail, restartPaused
       await changeCover(true);
       section('Loss of cover stops new hiring and hides pending names while the accepted pair retains contact');
     }
+    if (verifyClearance) {
+      await application(bryn, apps[1]);
+      await button(bryn, 'Withdraw').click();
+    }
     await details(manager, id, apps[1]);
     await confirm(manager, 'Accept and book this marshal', 'Accept and book');
     await at(manager, `/manager/shifts/${id}/booking`);
     await contact(manager, b);
+    if (verifyClearance) {
+      await checkStale(bryn, apps[1], 2);
+      section('Old withdrawal prompts preserve both partial and full rosters without new notices');
+    }
     await showShift(manager, id);
     await shown(main(manager), 'Filled');
     for (const person of (verifyClearance && mail.compiled ? [b] : [a, b])) {
@@ -419,6 +479,7 @@ export async function rehearse({ browser, base, expires, db, mail, restartPaused
   await confirm(alex, 'Drop out');
   await at(alex, '/marshal/applications');
   await application(alex, future.apps[0]);
+  await shown(main(alex), 'You dropped out');
   await noContact(alex, people.manager);
   await booking(manager, future.id);
   await noContact(manager, a);
@@ -450,6 +511,8 @@ export async function rehearse({ browser, base, expires, db, mail, restartPaused
   for (const page of [alex, bryn]) {
     await go(page, '/marshal/availability');
     await shown(page, wrap(6));
+    await shown(page, 'No dates added manually');
+    await absent(main(page), 'open for any dates');
   }
   await exerciseElapsed({ db, manager, alex, bryn, casey, founder, visitor, night, mail, restartPaused, go, at, showShift, booking, application, fill, login, logout });
 }
@@ -460,6 +523,10 @@ async function exerciseElapsed({ db, manager, alex, bryn, casey, founder, visito
   // Advance the fixture from its advertised schedule into a started run. The
   // original versioned brief remains as applied; no further hiring is tested.
   await db.shift.update({ where: { id: night.id }, data: { startDate: date(-1), endDate: releaseDate } });
+  const oldTab = await manager.context().newPage();
+  await showShift(oldTab, night.id);
+  const oldRelease = oldTab.locator('form').filter({ hasText: `Release remaining calls · ${a.name}` });
+  await fill(oldRelease, { releaseDate: iso(releaseDate) });
   await showShift(manager, night.id);
   const release = manager.locator('form').filter({ hasText: `Release remaining calls · ${a.name}` });
   await fill(release, { releaseDate: iso(releaseDate) });
@@ -477,9 +544,32 @@ async function exerciseElapsed({ db, manager, alex, bryn, casey, founder, visito
     await application(page, appId);
     await shown(main(page), wrap(end));
   }
+  await go(alex, `/marshal/shifts/${night.id}`);
+  await shown(main(alex), 'Original shift details');
+  await shown(main(alex), 'Released from calls starting');
+  await shown(main(alex), wrap(1));
+  await shown(main(alex), wrap(2));
   await absent(main(bryn), 'Released from calls starting');
   await contact(bryn, people.manager);
   section('Overnight final wrap and individual future-call release across dashboard, list, detail and availability');
+
+  await go(founder, `/founder/shifts/${night.id}`);
+  const restore = founder.locator('form').filter({ has: button(founder, 'Restore the original future calls') });
+  await fill(restore, { reason: 'QA verified with both parties' });
+  await field(restore, 'confirmed').check();
+  await button(restore, 'Restore the original future calls').click();
+  await shown(founder, 'Calls restored.');
+  const noticeCount = await db.notification.count();
+  await button(oldRelease, 'Release from selected call').click();
+  await shown(oldTab, 'The release was not saved');
+  assert.equal((await db.application.findUniqueOrThrow({ where: { id: night.apps[0] } })).releasedFrom, null);
+  assert.equal(await db.notification.count(), noticeCount);
+  await oldTab.close();
+  await showShift(manager, night.id);
+  await fill(release, { releaseDate: iso(releaseDate) });
+  await button(release, 'Release from selected call').click();
+  await shown(manager, /Released from calls starting/);
+  section('Stale manager tab cannot reverse restoration, fresh agreement can release calls');
 
   await restartPaused();
   await go(visitor, '/pilot/join');
@@ -507,10 +597,19 @@ async function exerciseElapsed({ db, manager, alex, bryn, casey, founder, visito
       dailyStartTime: '08:00', dailyEndTime: '16:00', rate: 17.5, duties: 'Synthetic legacy record.', status: 'COMPLETED', completedAt: date(-11),
       applications: { create: { marshalId: caseyUser.id, status: 'ACCEPTED', attendance } } } });
   }
+  await application(bryn, night.apps[1]);
+  await shown(main(bryn), 'Attendance pending');
+  await absent(main(bryn), 'Your place is confirmed');
+  await go(bryn, '/marshal');
+  await shown(main(bryn), 'Attendance pending');
   await showShift(manager, night.id);
   const attendance = manager.locator('form').filter({ has: button(manager, 'Save call attendance') });
   for (const [offset, alexValue, brynValue] of [[-5, 'WORKED', 'WORKED'], [-4, 'WORKED', 'UNRESOLVED'], [-3, null, 'WORKED']]) {
     await shown(attendance, displayDate(date(offset)));
+    for (const choice of await attendance.locator('select').all()) {
+      assert.equal(await choice.inputValue(), '');
+      assert.equal(await choice.evaluate(el => el.validity.valueMissing), true);
+    }
     if (alexValue) await field(attendance, night.apps[0]).selectOption(alexValue);
     else assert.equal(await field(attendance, night.apps[0]).count(), 0);
     await field(attendance, night.apps[1]).selectOption(brynValue);
@@ -588,4 +687,76 @@ async function exerciseElapsed({ db, manager, alex, bryn, casey, founder, visito
   await application(alex, night.apps[0]);
   assert.equal(await button(alex, 'Submit review').count(), 0);
   section('Paused admission preserves login, support and private correction; only corrected booking earns two-way reviews');
+
+  // Pre-existing rosters in the disposable database. Exercise every outcome
+  // through the signed-in UI without opening admission or sharing new names.
+  const ids = await Promise.all([a, b, c].map(async person =>
+    (await db.user.findUniqueOrThrow({ where: { email: person.email } })).id));
+  const roster = async (name, offset, capacity) => {
+    const shift = await db.shift.create({
+      data: {
+        productionName: name, managerId: managerUser.id, location: 'QA stage',
+        startDate: date(offset), endDate: date(offset), dailyStartTime: '08:00', dailyEndTime: '16:00',
+        rate: 17.5, duties: 'Synthetic record', marshalsNeeded: capacity, status: capacity === 2 ? 'FILLED' : 'OPEN',
+        applications: { create: ids.map((marshalId, index) => ({ marshalId, status: index === 2 ? 'APPLIED' : 'ACCEPTED' })) },
+      },
+      include: { applications: true },
+    });
+    return { id: shift.id, apps: ids.map(id => shift.applications.find(app => app.marshalId === id).id) };
+  };
+  const future = await roster('QA Stopped', 12, 3);
+  await showShift(manager, future.id);
+  const decide = async label => {
+    await button(manager, label).click();
+    await button(manager.getByRole('dialog'), label.split(' · ')[0]).click();
+  };
+  await decide('Stop recruitment');
+  await shown(main(manager), 'Recruitment stopped');
+  await application(casey, future.apps[2]);
+  await shown(main(casey), 'Recruitment closed');
+  await absent(main(casey), 'Rejected');
+  await decide(`Record dropout · ${b.name}`);
+  await shown(main(manager), 'Recruitment remains closed');
+  await application(bryn, future.apps[1]);
+  await shown(main(bryn), 'Manager reported a dropout');
+  await main(bryn).getByRole('link', { name: 'Challenge this dropout report' }).waitFor();
+  await noContact(bryn, people.manager);
+  await application(alex, future.apps[0]);
+  await contact(alex, people.manager);
+  section('Recruitment closure and reported dropout stay distinct and preserve the other pair');
+
+  const pair = await roster('QA Individual reviews', -2, 2);
+  await showShift(manager, pair.id);
+  for (const id of pair.apps.slice(0, 2)) await field(manager, id).selectOption('WORKED');
+  await button(manager, 'Confirm attendance and finish shift').click();
+  await shown(main(manager), 'Completed');
+  await application(casey, pair.apps[2]);
+  await shown(main(casey), 'Shift completed');
+  await absent(main(casey), 'Rejected');
+  await booking(manager, pair.id);
+  const picker = manager.locator('select[name="marshalId"]');
+  const blankReview = async () => {
+    assert.equal(await field(manager, 'comment').inputValue(), '');
+    assert.equal(await manager.locator('input[name="rating"]:checked').count(), 0);
+    assert(await field(manager, 'rating').first().evaluate(el => el.validity.valueMissing));
+  };
+  await picker.selectOption(ids[0]);
+  await field(manager, 'rating').nth(1).locator('..').click();
+  await field(manager, 'comment').fill('Unsubmitted first draft');
+  await picker.selectOption(ids[1]);
+  await blankReview();
+  await field(manager, 'rating').nth(3).locator('..').click();
+  await field(manager, 'comment').fill('Bryn managed the stage entrance.');
+  await button(manager, 'Submit review').click();
+  await shown(main(manager), 'Your review has been saved');
+  await shown(main(manager), 'Your rating of ' + a.name);
+  await blankReview();
+  await button(manager, 'Submit review').click();
+  const reviews = () => db.review.findMany({ where: { shiftId: pair.id }, select: { subjectId: true, rating: true, comment: true } });
+  assert.deepEqual(await reviews(), [{ subjectId: ids[1], rating: 4, comment: 'Bryn managed the stage entrance.' }]);
+  await field(manager, 'rating').nth(4).locator('..').click();
+  await button(manager, 'Submit review').click();
+  await field(manager, 'comment').waitFor({ state: 'detached' });
+  assert.deepEqual((await reviews()).find(row => row.subjectId === ids[0]), { subjectId: ids[0], rating: 5, comment: null });
+  section('Reserve closure and two individual reviews with independent ratings and comments');
 }

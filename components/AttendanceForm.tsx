@@ -1,3 +1,4 @@
+import { AttendanceChoice } from "./AttendanceChoice";
 import { attendanceLabels } from "@/lib/attendance";
 import { formatDate } from "@/lib/format";
 import { Button } from "./ui";
@@ -22,11 +23,7 @@ export function AttendanceForm({ roster, action, resolving = false, callDate, fi
     </>}
     {roster.map(app => <label key={app.id} className="block">
       {app.marshal.marshalProfile?.fullName ?? "Booked marshal"}
-      <select className="mt-1 block w-full rounded border p-2" name={app.id} required defaultValue="">
-        <option value="" disabled>Select the outcome</option>
-        {Object.entries(attendanceLabels)
-          .map(([key,label]) => <option key={key} value={key}>{key === "WORKED_FLAGGED" && !resolving ? "Worked — concern for review" : label}</option>)}
-      </select>
+      <AttendanceChoice applicationId={app.id} callDate={callDate} resolving={resolving} />
     </label>)}
     <Button type="submit">{resolving ? "Save reviewed outcomes" : callDate ? "Save call attendance" : finishOnly ? "Finish shift" : "Confirm attendance and finish shift"}</Button>
   </form>;

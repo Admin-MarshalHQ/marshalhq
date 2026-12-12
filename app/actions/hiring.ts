@@ -113,7 +113,7 @@ export async function applyToShiftAction(
   redirect(`/marshal/shifts/${shiftId}?applied=1`);
 }
 
-export async function withdrawApplicationAction(applicationId: string) {
+export async function withdrawApplicationAction(applicationId: string, expectedStatus: string) {
   const user = await requireRole("MARSHAL");
   const app = await prisma.application.findUnique({
     where: { id: applicationId },
@@ -126,6 +126,10 @@ export async function withdrawApplicationAction(applicationId: string) {
     redirect(`/marshal/applications/${applicationId}?withdraw=${reason}`);
   };
 
+  // Never reinterpret an old application withdrawal as consent to drop out.
+  // The conditional update below also guards a decision racing this read.
+  if (app.status !== expectedStatus) flash("stale");
+
   // Withdrawal rules. The product centre is the trusted staffing loop; after
   // operational commitment has passed, self-service state changes damage
   // trust. COMPLETED and CLOSED shifts must never reopen through marshal
@@ -137,7 +141,8 @@ export async function withdrawApplicationAction(applicationId: string) {
   const decision = classifyWithdraw(app, shift);
   if (decision !== "allowed") flash(decision);
 
-  assertApplicationTransition(app.status, "WITHDRAWN");
+  const outcome = app.status === "ACCEPTED" ? "MARSHAL_DROPOUT" : "WITHDRAWN";
+  assertApplicationTransition(app.status, outcome);
 
   const emailQueue: string[] = [];
   await prisma.$transaction(async (tx) => {
@@ -147,8 +152,8 @@ export async function withdrawApplicationAction(applicationId: string) {
     // updateMany with the expected status re-verifies state atomically: a
     // concurrent withdraw-or-reject returns count=0 and we treat it as stale.
     const res = await tx.application.updateMany({
-      where: { id: app.id, status: app.status },
-      data: { status: "WITHDRAWN", decidedAt: new Date() },
+      where: { id: app.id, marshalId: user.id, status: expectedStatus },
+      data: { status: outcome, decidedAt: new Date() },
     });
     if (res.count !== 1) throw new Error("WITHDRAW_STALE");
 

@@ -11,7 +11,7 @@ export function MarshalApplicationRow({ application }: {
 }) {
   const { id, status, shift } = application;
   const schedule = bookedSchedule(application);
-  const outcome = marshalApplicationOutcome(status, shift, application.attendance);
+  const outcome = marshalApplicationOutcome(status, schedule, application.attendance);
 
   return (
     <Link href={`/marshal/applications/${id}`} className="card-link">
