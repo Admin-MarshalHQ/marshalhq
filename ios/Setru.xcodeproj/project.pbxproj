@@ -1,0 +1,262 @@
+// !$*UTF8*$!
+{
+    archiveVersion = 1;
+    classes = {};
+    objectVersion = 56;
+    objects = {
+		AAAAAAAAAAAAAAAAAAAAAAA1 = {
+			isa = PBXProject;
+			attributes = { BuildIndependentTargetsInParallel = 1; LastSwiftUpdateCheck = 2600; LastUpgradeCheck = 2600; TargetAttributes = { AAAAAAAAAAAAAAAAAAAAAA1E = { CreatedOnToolsVersion = 26.0; TestTargetID = AAAAAAAAAAAAAAAAAAAAAAA2; }; AAAAAAAAAAAAAAAAAAAAAAA2 = { CreatedOnToolsVersion = 26.0; }; }; };
+			buildConfigurationList = AAAAAAAAAAAAAAAAAAAAAAAA;
+			compatibilityVersion = "Xcode 14.0";
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (en, Base);
+			mainGroup = AAAAAAAAAAAAAAAAAAAAAAA3;
+			productRefGroup = AAAAAAAAAAAAAAAAAAAAAAA4;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (AAAAAAAAAAAAAAAAAAAAAAA2, AAAAAAAAAAAAAAAAAAAAAA1E);
+		};
+		AAAAAAAAAAAAAAAAAAAAAAA2 = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = AAAAAAAAAAAAAAAAAAAAAAAB;
+			buildPhases = (AAAAAAAAAAAAAAAAAAAAAAA6, AAAAAAAAAAAAAAAAAAAAAAA7, AAAAAAAAAAAAAAAAAAAAAAA8);
+			buildRules = ();
+			dependencies = ();
+			name = Setru;
+			productName = Setru;
+			productReference = AAAAAAAAAAAAAAAAAAAAAAA5;
+			productType = "com.apple.product-type.application";
+		};
+		AAAAAAAAAAAAAAAAAAAAAAA3 = {
+			isa = PBXGroup; children = (AAAAAAAAAAAAAAAAAAAAAA14, AAAAAAAAAAAAAAAAAAAAAA15, AAAAAAAAAAAAAAAAAAAAAA26, AAAAAAAAAAAAAAAAAAAAAAA4); sourceTree = "<group>";
+		};
+		AAAAAAAAAAAAAAAAAAAAAAA4 = {
+			isa = PBXGroup; children = (AAAAAAAAAAAAAAAAAAAAAAA5, AAAAAAAAAAAAAAAAAAAAAA25); name = Products; sourceTree = "<group>";
+		};
+		AAAAAAAAAAAAAAAAAAAAAAA5 = {
+			isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Setru.app; sourceTree = BUILT_PRODUCTS_DIR;
+		};
+		AAAAAAAAAAAAAAAAAAAAAAA6 = {
+			isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (AAAAAAAAAAAAAAAAAAAAAA64, AAAAAAAAAAAAAAAAAAAAAA65, AAAAAAAAAAAAAAAAAAAAAA66, AAAAAAAAAAAAAAAAAAAAAA67, AAAAAAAAAAAAAAAAAAAAAA68, AAAAAAAAAAAAAAAAAAAAAA69, AAAAAAAAAAAAAAAAAAAAAA6A, AAAAAAAAAAAAAAAAAAAAAA6B); runOnlyForDeploymentPostprocessing = 0;
+		};
+		AAAAAAAAAAAAAAAAAAAAAAA7 = {
+			isa = PBXFrameworksBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0;
+		};
+		AAAAAAAAAAAAAAAAAAAAAAA8 = {
+			isa = PBXResourcesBuildPhase; buildActionMask = 2147483647; files = (AAAAAAAAAAAAAAAAAAAAAA6C, AAAAAAAAAAAAAAAAAAAAAA6D); runOnlyForDeploymentPostprocessing = 0;
+		};
+		AAAAAAAAAAAAAAAAAAAAAA14 = {
+			isa = PBXGroup; children = (AAAAAAAAAAAAAAAAAAAAAA32, AAAAAAAAAAAAAAAAAAAAAA33, AAAAAAAAAAAAAAAAAAAAAA34); path = Core; sourceTree = "<group>";
+		};
+		AAAAAAAAAAAAAAAAAAAAAA15 = {
+			isa = PBXGroup; children = (AAAAAAAAAAAAAAAAAAAAAA35, AAAAAAAAAAAAAAAAAAAAAA36, AAAAAAAAAAAAAAAAAAAAAA37, AAAAAAAAAAAAAAAAAAAAAA38, AAAAAAAAAAAAAAAAAAAAAA39, AAAAAAAAAAAAAAAAAAAAAA3A, AAAAAAAAAAAAAAAAAAAAAA3B); path = Setru; sourceTree = "<group>";
+		};
+		AAAAAAAAAAAAAAAAAAAAAA32 = {
+			isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Calls.swift"; sourceTree = "<group>";
+		};
+		AAAAAAAAAAAAAAAAAAAAAA64 = {
+			isa = PBXBuildFile; fileRef = AAAAAAAAAAAAAAAAAAAAAA32;
+		};
+		AAAAAAAAAAAAAAAAAAAAAA33 = {
+			isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Hiring.swift"; sourceTree = "<group>";
+		};
+		AAAAAAAAAAAAAAAAAAAAAA65 = {
+			isa = PBXBuildFile; fileRef = AAAAAAAAAAAAAAAAAAAAAA33;
+		};
+		AAAAAAAAAAAAAAAAAAAAAA34 = {
+			isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Samples.swift"; sourceTree = "<group>";
+		};
+		AAAAAAAAAAAAAAAAAAAAAA66 = {
+			isa = PBXBuildFile; fileRef = AAAAAAAAAAAAAAAAAAAAAA34;
+		};
+		AAAAAAAAAAAAAAAAAAAAAA35 = {
+			isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "SetruApp.swift"; sourceTree = "<group>";
+		};
+		AAAAAAAAAAAAAAAAAAAAAA67 = {
+			isa = PBXBuildFile; fileRef = AAAAAAAAAAAAAAAAAAAAAA35;
+		};
+		AAAAAAAAAAAAAAAAAAAAAA36 = {
+			isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Design.swift"; sourceTree = "<group>";
+		};
+		AAAAAAAAAAAAAAAAAAAAAA68 = {
+			isa = PBXBuildFile; fileRef = AAAAAAAAAAAAAAAAAAAAAA36;
+		};
+		AAAAAAAAAAAAAAAAAAAAAA37 = {
+			isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Dashboard.swift"; sourceTree = "<group>";
+		};
+		AAAAAAAAAAAAAAAAAAAAAA69 = {
+			isa = PBXBuildFile; fileRef = AAAAAAAAAAAAAAAAAAAAAA37;
+		};
+		AAAAAAAAAAAAAAAAAAAAAA38 = {
+			isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "ShiftDetail.swift"; sourceTree = "<group>";
+		};
+		AAAAAAAAAAAAAAAAAAAAAA6A = {
+			isa = PBXBuildFile; fileRef = AAAAAAAAAAAAAAAAAAAAAA38;
+		};
+		AAAAAAAAAAAAAAAAAAAAAA39 = {
+			isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "PostShift.swift"; sourceTree = "<group>";
+		};
+		AAAAAAAAAAAAAAAAAAAAAA6B = {
+			isa = PBXBuildFile; fileRef = AAAAAAAAAAAAAAAAAAAAAA39;
+		};
+		AAAAAAAAAAAAAAAAAAAAAA3A = {
+			isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = "Assets.xcassets"; sourceTree = "<group>";
+		};
+		AAAAAAAAAAAAAAAAAAAAAA6C = {
+			isa = PBXBuildFile; fileRef = AAAAAAAAAAAAAAAAAAAAAA3A;
+		};
+		AAAAAAAAAAAAAAAAAAAAAA3B = {
+			isa = PBXFileReference; lastKnownFileType = text.xml; path = "PrivacyInfo.xcprivacy"; sourceTree = "<group>";
+		};
+		AAAAAAAAAAAAAAAAAAAAAA6D = {
+			isa = PBXBuildFile; fileRef = AAAAAAAAAAAAAAAAAAAAAA3B;
+		};
+		AAAAAAAAAAAAAAAAAAAAAAAA = {
+			isa = XCConfigurationList; buildConfigurations = (AAAAAAAAAAAAAAAAAAAAAAAC, AAAAAAAAAAAAAAAAAAAAAAAD); defaultConfigurationIsVisible = 0; defaultConfigurationName = Release;
+		};
+		AAAAAAAAAAAAAAAAAAAAAAAB = {
+			isa = XCConfigurationList; buildConfigurations = (AAAAAAAAAAAAAAAAAAAAAAAE, AAAAAAAAAAAAAAAAAAAAAAAF); defaultConfigurationIsVisible = 0; defaultConfigurationName = Release;
+		};
+		AAAAAAAAAAAAAAAAAAAAAAAC = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+			    ALWAYS_SEARCH_USER_PATHS = NO;
+			    CLANG_ENABLE_MODULES = YES;
+			    CLANG_ENABLE_OBJC_ARC = YES;
+			    ENABLE_USER_SCRIPT_SANDBOXING = YES;
+			    IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+			    SDKROOT = iphoneos;
+			    DEBUG_INFORMATION_FORMAT = dwarf; ENABLE_TESTABILITY = YES; ONLY_ACTIVE_ARCH = YES; SWIFT_OPTIMIZATION_LEVEL = "-Onone"; SWIFT_ACTIVE_COMPILATION_CONDITIONS = "DEBUG $(inherited)";
+			};
+			name = Debug;
+		};
+		AAAAAAAAAAAAAAAAAAAAAAAE = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+			    ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+			    CODE_SIGN_STYLE = Automatic;
+			    CURRENT_PROJECT_VERSION = 1;
+			    GENERATE_INFOPLIST_FILE = YES;
+			    INFOPLIST_KEY_CFBundleDisplayName = Setru;
+			    INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.business";
+			    INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
+			    INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
+			    INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+			    INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+			    LD_RUNPATH_SEARCH_PATHS = ("$(inherited)", "@executable_path/Frameworks");
+			    MARKETING_VERSION = 0.1.0;
+			    PRODUCT_BUNDLE_IDENTIFIER = uk.co.setru.iphone;
+			    PRODUCT_NAME = "$(TARGET_NAME)";
+			    SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+			    SUPPORTS_MACCATALYST = NO;
+			    SWIFT_VERSION = 5.0;
+			    TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Debug;
+		};
+		AAAAAAAAAAAAAAAAAAAAAAAD = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+			    ALWAYS_SEARCH_USER_PATHS = NO;
+			    CLANG_ENABLE_MODULES = YES;
+			    CLANG_ENABLE_OBJC_ARC = YES;
+			    ENABLE_USER_SCRIPT_SANDBOXING = YES;
+			    IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+			    SDKROOT = iphoneos;
+			    DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym"; SWIFT_COMPILATION_MODE = wholemodule; VALIDATE_PRODUCT = YES;
+			};
+			name = Release;
+		};
+		AAAAAAAAAAAAAAAAAAAAAAAF = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+			    ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+			    CODE_SIGN_STYLE = Automatic;
+			    CURRENT_PROJECT_VERSION = 1;
+			    GENERATE_INFOPLIST_FILE = YES;
+			    INFOPLIST_KEY_CFBundleDisplayName = Setru;
+			    INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.business";
+			    INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
+			    INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
+			    INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+			    INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+			    LD_RUNPATH_SEARCH_PATHS = ("$(inherited)", "@executable_path/Frameworks");
+			    MARKETING_VERSION = 0.1.0;
+			    PRODUCT_BUNDLE_IDENTIFIER = uk.co.setru.iphone;
+			    PRODUCT_NAME = "$(TARGET_NAME)";
+			    SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+			    SUPPORTS_MACCATALYST = NO;
+			    SWIFT_VERSION = 5.0;
+			    TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Release;
+		};
+		AAAAAAAAAAAAAAAAAAAAAA1E = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = AAAAAAAAAAAAAAAAAAAAAA1F;
+			buildPhases = (AAAAAAAAAAAAAAAAAAAAAA22, AAAAAAAAAAAAAAAAAAAAAA23, AAAAAAAAAAAAAAAAAAAAAA24);
+			buildRules = ();
+			dependencies = (AAAAAAAAAAAAAAAAAAAAAA29);
+			name = SetruUITests;
+			productName = SetruUITests;
+			productReference = AAAAAAAAAAAAAAAAAAAAAA25;
+			productType = "com.apple.product-type.bundle.ui-testing";
+		};
+		AAAAAAAAAAAAAAAAAAAAAA1F = {
+			isa = XCConfigurationList; buildConfigurations = (AAAAAAAAAAAAAAAAAAAAAA20, AAAAAAAAAAAAAAAAAAAAAA21); defaultConfigurationIsVisible = 0; defaultConfigurationName = Release;
+		};
+		AAAAAAAAAAAAAAAAAAAAAA20 = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+			   CODE_SIGN_STYLE = Automatic;
+			   GENERATE_INFOPLIST_FILE = YES;
+			   PRODUCT_BUNDLE_IDENTIFIER = uk.co.setru.iphone.uitests;
+			   PRODUCT_NAME = "$(TARGET_NAME)";
+			   SWIFT_VERSION = 5.0;
+			   TARGETED_DEVICE_FAMILY = 1;
+			   TEST_TARGET_NAME = Setru;
+			};
+			name = Debug;
+		};
+		AAAAAAAAAAAAAAAAAAAAAA21 = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+			   CODE_SIGN_STYLE = Automatic;
+			   GENERATE_INFOPLIST_FILE = YES;
+			   PRODUCT_BUNDLE_IDENTIFIER = uk.co.setru.iphone.uitests;
+			   PRODUCT_NAME = "$(TARGET_NAME)";
+			   SWIFT_VERSION = 5.0;
+			   TARGETED_DEVICE_FAMILY = 1;
+			   TEST_TARGET_NAME = Setru;
+			};
+			name = Release;
+		};
+		AAAAAAAAAAAAAAAAAAAAAA22 = {
+			isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (AAAAAAAAAAAAAAAAAAAAAA27); runOnlyForDeploymentPostprocessing = 0;
+		};
+		AAAAAAAAAAAAAAAAAAAAAA23 = {
+			isa = PBXFrameworksBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0;
+		};
+		AAAAAAAAAAAAAAAAAAAAAA24 = {
+			isa = PBXResourcesBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0;
+		};
+		AAAAAAAAAAAAAAAAAAAAAA25 = {
+			isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = SetruUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR;
+		};
+		AAAAAAAAAAAAAAAAAAAAAA26 = {
+			isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "UITests/BookingJourney.swift"; sourceTree = "<group>";
+		};
+		AAAAAAAAAAAAAAAAAAAAAA27 = {
+			isa = PBXBuildFile; fileRef = AAAAAAAAAAAAAAAAAAAAAA26;
+		};
+		AAAAAAAAAAAAAAAAAAAAAA28 = {
+			isa = PBXContainerItemProxy; containerPortal = AAAAAAAAAAAAAAAAAAAAAAA1; proxyType = 1; remoteGlobalIDString = AAAAAAAAAAAAAAAAAAAAAAA2; remoteInfo = Setru;
+		};
+		AAAAAAAAAAAAAAAAAAAAAA29 = {
+			isa = PBXTargetDependency; target = AAAAAAAAAAAAAAAAAAAAAAA2; targetProxy = AAAAAAAAAAAAAAAAAAAAAA28;
+		};
+    };
+    rootObject = AAAAAAAAAAAAAAAAAAAAAAA1;
+}

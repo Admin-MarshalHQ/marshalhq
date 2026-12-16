@@ -1,0 +1,61 @@
+name: Setru iPhone
+on:
+  push:
+    branches: [feat/native-iphone]
+    paths: ['ios/**', '.github/workflows/iphone.yml']
+permissions:
+  contents: read
+concurrency:
+  group: iphone-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  ios:
+    runs-on: macos-26
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: ios
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - name: Start the simulator while Xcode builds
+        run: bash simulator.sh --prepare
+      - name: Test the booking rules
+        run: xcodebuild -version && swift test
+      - name: Compile the unsigned Release app for iPhone
+        timeout-minutes: 5
+        run: |
+          xcodebuild -quiet -project Setru.xcodeproj -scheme Setru -configuration Release \
+            -destination 'generic/platform=iOS' -derivedDataPath "$RUNNER_TEMP/Device" \
+            CODE_SIGNING_ALLOWED=NO build
+          app="$RUNNER_TEMP/Device/Build/Products/Release-iphoneos/Setru.app"
+          test -f "$app/PrivacyInfo.xcprivacy"
+          test -f "$app/Assets.car"
+          test "$(plutil -extract CFBundleIdentifier raw "$app/Info.plist")" = uk.co.setru.iphone
+          xcrun lipo "$app/Setru" -verify_arch arm64
+      - name: Compile the native app and interface tests
+        timeout-minutes: 5
+        run: bash simulator.sh --build
+      - name: Apply and book in the iPhone simulator
+        timeout-minutes: 10
+        run: bash simulator.sh --run-tests
+      - name: Extract the sample screenshots
+        if: ${{ !cancelled() }}
+        timeout-minutes: 2
+        run: |
+          out="$RUNNER_TEMP/Setru"
+          if [[ -f "$out/Booking.xcresult/Info.plist" ]]; then
+            xcrun xcresulttool export attachments --path "$out/Booking.xcresult" --output-path "$out/screens"
+          fi
+      - name: Keep the synthetic simulator screens
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v7.0.2
+        with:
+          name: Setru-iPhone-screens
+          path: |
+            ${{ runner.temp }}/Setru/screens/*.png
+            ${{ runner.temp }}/Setru/screens/*.jpg
+            ${{ runner.temp }}/Setru/screens/*.jpeg
+          if-no-files-found: ignore
+          retention-days: 7
