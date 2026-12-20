@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import { BrandLogo } from "@/components/BrandLogo";
 import { Icon } from "@/components/Icon";
 import { Applicant, ManagerDashboard, ManagerShift, Marketplace, MarshalDashboard, MarshalShift } from "./Screens";
@@ -10,9 +11,10 @@ export default function DemoWorkspace({ firstDay, analyticsAvailable }: { firstD
   const [path, setPath] = useState("");
   const [moves, setMoves] = useState<Action[]>([]);
   const [ready, setReady] = useState(false);
-  const [notice, setNotice] = useState("");
+  const [notice, setNotice] = useState<{ path: string; message: string } | null>(null);
   const [shareDemoActions, setShareDemoActions] = useState(false);
   const screen = useRef<HTMLDivElement>(null);
+  const opening = useRef<HTMLAnchorElement | null>(null);
   const storageKey = `setru-demo-v1:${firstDay.slice(0, 10)}`;
   const shifts = makeShifts(firstDay);
   const applications = moves.reduce<Application[]>(transition, initialApplications);
@@ -24,14 +26,54 @@ export default function DemoWorkspace({ firstDay, analyticsAvailable }: { firstD
     } catch { /* Private browsing can disable storage. In-memory actions still work. */ }
     setPath(window.location.hash.slice(1));
     setReady(true);
-    function navigate() {
-      setPath(window.location.hash.slice(1));
-      setNotice("");
+    function showScreen() {
+      const next = window.location.hash.slice(1);
+      setPath(next);
+      setNotice(previous => previous?.path === next ? previous : null);
       screen.current?.focus({ preventScroll: true });
       window.scrollTo(0, 0);
     }
+    // Let the browser own the hash, history and modified clicks. Only a
+    // direct card activation has a source to expand into the new screen.
+    let active: ViewTransition | undefined;
+    function stopExpansion() {
+      active?.skipTransition();
+      active = undefined;
+      screen.current?.style.removeProperty("view-transition-name");
+    }
+    function navigate() {
+      stopExpansion();
+      const link = opening.current;
+      opening.current = null;
+      const card = link?.closest<HTMLElement>(".card-link, [data-demo-card]");
+      const panel = screen.current;
+      if (!panel || !card?.isConnected || link?.hash !== window.location.hash ||
+          !document.startViewTransition || window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+        showScreen();
+        return;
+      }
+
+      card.style.viewTransitionName = "demo-card";
+      const animation = document.startViewTransition(() => {
+        card.style.removeProperty("view-transition-name");
+        if (active !== animation || !panel.isConnected) return;
+        // React must commit the destination before the browser snapshots it.
+        flushSync(showScreen);
+        panel.style.viewTransitionName = "demo-card";
+      });
+      active = animation;
+      const clear = () => {
+        if (active !== animation) return;
+        panel.style.removeProperty("view-transition-name");
+        active = undefined;
+      };
+      animation.finished.then(clear, clear);
+    }
     window.addEventListener("hashchange", navigate);
-    return () => window.removeEventListener("hashchange", navigate);
+    return () => {
+      stopExpansion();
+      window.removeEventListener("hashchange", navigate);
+    };
   }, [storageKey, shifts.length]);
 
   useEffect(() => {
@@ -54,7 +96,12 @@ export default function DemoWorkspace({ firstDay, analyticsAvailable }: { firstD
       const current = previous.reduce<Application[]>(transition, initialApplications);
       return transition(current, move) === current ? previous : [...previous, move];
     });
-    if (move.type === "accept") {
+    if (move.type === "apply") {
+      const production = shifts.find(s => s.id === move.shift)!.productionName;
+      setNotice({ path: "marshal/dashboard", message: `Demo application sent for ${production}.` });
+      window.location.hash = "marshal/dashboard";
+    } else {
+      setNotice({ path, message: "Demo booking confirmed. You can now see contact details." });
       window.requestAnimationFrame(() => {
         screen.current?.focus({ preventScroll: true });
         window.scrollTo(0, 0);
@@ -66,7 +113,7 @@ export default function DemoWorkspace({ firstDay, analyticsAvailable }: { firstD
     setMoves([]);
     window.history.replaceState(window.history.state, "", window.location.pathname);
     setPath("");
-    setNotice("Demo reset. You’re back on your dashboard.");
+    setNotice({ path: "", message: "Demo reset. You’re back on your dashboard." });
     window.scrollTo(0, 0);
   }
 
@@ -89,10 +136,10 @@ export default function DemoWorkspace({ firstDay, analyticsAvailable }: { firstD
     </div></header>
     <div className="demo-toolbar"><div className="demo-width flex min-h-16 items-center justify-between gap-2">
       <nav aria-label="Demo role" className="demo-roles">
-        <a href={managerView || !path ? "#marshal/dashboard" : `#${path}`} aria-current={!managerView ? "true" : undefined}>Marshal view</a>
-        <a href={managerView ? `#${path}` : "#manager"} aria-current={managerView ? "true" : undefined}>Manager view</a>
+        <a className="setru-action" href={managerView || !path ? "#marshal/dashboard" : `#${path}`} aria-current={!managerView ? "true" : undefined}>Marshal view</a>
+        <a className="setru-action" href={managerView ? `#${path}` : "#manager"} aria-current={managerView ? "true" : undefined}>Manager view</a>
       </nav>
-      <button type="button" className="demo-reset" onClick={reset}>Reset demo</button>
+      <button type="button" className="demo-reset setru-action" onClick={reset}>Reset demo</button>
     </div></div>
     <div className="demo-width pb-6">
       {!shift && !dashboard && <nav aria-label="Demo workspace" className="demo-nav">
@@ -101,8 +148,16 @@ export default function DemoWorkspace({ firstDay, analyticsAvailable }: { firstD
           <a href="#marshal/shifts" aria-current="page"><Icon name="calendar" />Find shifts</a>
         </>}
       </nav>}
-      <div role="status" aria-live="polite">{notice && <p className="demo-notice">{notice}</p>}</div>
-      <div ref={screen} tabIndex={-1} className={dashboard ? "demo-screen pt-5" : "demo-screen"}>
+      <div role="status" aria-live="polite" aria-atomic="true">
+        {notice?.path === path && <p key={notice.message} className="demo-notice setru-confirmed">
+          <Icon name="check" className="shrink-0" />{notice.message}
+        </p>}
+      </div>
+      <div ref={screen} tabIndex={-1} className={dashboard ? "demo-screen pt-5" : "demo-screen"}
+        onClick={event => {
+          if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.altKey || event.shiftKey) return;
+          opening.current = event.target instanceof Element ? event.target.closest<HTMLAnchorElement>('a[href^="#"]') : null;
+        }}>
         {managerView ? (
           shift ? (application ? <Applicant shift={shift} application={application} applications={applications} act={act} />
             : <ManagerShift shift={shift} applications={applications} />) : <ManagerDashboard {...listProps} />
@@ -110,8 +165,8 @@ export default function DemoWorkspace({ firstDay, analyticsAvailable }: { firstD
           : dashboard ? <MarshalDashboard {...listProps} /> : <Marketplace {...listProps} />}
       </div>
     </div>
-    {analyticsAvailable && <label className="demo-width flex items-center gap-2 pb-6 text-sm">
-      <input type="checkbox" checked={shareDemoActions} onChange={event => setShareDemoActions(event.target.checked)} />
+    {analyticsAvailable && <label className="demo-width mb-4 flex min-h-11 cursor-pointer items-center gap-3 text-sm">
+      <input type="checkbox" className="size-5 shrink-0" checked={shareDemoActions} onChange={event => setShareDemoActions(event.target.checked)} />
       Share anonymous counts of my demo applications and bookings with Setru via PostHog.
     </label>}
   </div>;

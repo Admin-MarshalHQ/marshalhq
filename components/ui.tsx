@@ -1,6 +1,8 @@
 import Link from "next/link";
 import clsx from "clsx";
 import { cloneElement, useId, type ReactElement } from "react";
+import { ScrollArea } from "./ScrollArea";
+import { SubmitControl } from "./SubmitControl";
 import { Icon, type IconName } from "./Icon";
 import type {
   ApplicationStatus,
@@ -56,7 +58,7 @@ export function PageHeader({
 }: {
   title: string;
   subtitle?: string;
-  kicker?: string;
+  kicker?: React.ReactNode;
   back?: { href: string; label: string };
   action?: React.ReactNode;
 }) {
@@ -178,7 +180,7 @@ export function FormSection({
 
 type ButtonVariant = "primary" | "secondary" | "ghost" | "danger";
 
-const buttonBase = "inline-flex min-h-11 items-center justify-center rounded-md px-4 py-2.5 text-center text-sm font-bold";
+const buttonBase = "setru-action inline-flex min-w-11 min-h-11 items-center justify-center rounded-md px-4 py-2.5 text-center text-sm font-bold";
 const buttonTone: Record<ButtonVariant, string> = {
   primary: "bg-coral-action text-white hover:bg-coral-ink",
   secondary: "border border-line-control bg-white text-ink hover:bg-coral-soft",
@@ -195,15 +197,11 @@ export function Button({
 }: {
   variant?: ButtonVariant;
 } & React.ButtonHTMLAttributes<HTMLButtonElement>) {
-  return (
-    <button
-      type={type}
-      className={clsx(buttonBase, buttonTone[variant], "disabled:cursor-not-allowed disabled:bg-surface-sunken disabled:text-ink-muted", className)}
-      {...rest}
-    >
-      {children}
-    </button>
-  );
+  const styles = clsx(buttonBase, buttonTone[variant], "disabled:cursor-not-allowed disabled:bg-surface-sunken disabled:text-ink-muted", className);
+  if (type === "submit") {
+    return <SubmitControl className={styles} {...rest}>{children}</SubmitControl>;
+  }
+  return <button type={type} className={styles} {...rest}>{children}</button>;
 }
 
 export function ButtonLink({
@@ -330,9 +328,14 @@ export function Alert({
   return (
     <div
       role={tone === "danger" ? "alert" : tone === "success" ? "status" : undefined}
-      className={clsx("rounded-md border px-3 py-3 text-sm", styles)}
+      className={clsx("rounded-md border px-3 py-3 text-sm", styles, tone === "success" && "setru-confirmed flex items-start gap-2")}
     >
-      {children}
+      {tone === "success" ? (
+        <>
+          <Icon name="check" className="shrink-0" />
+          <div className="min-w-0">{children}</div>
+        </>
+      ) : children}
     </div>
   );
 }
@@ -371,7 +374,9 @@ export function AttentionList({ children }: { children: React.ReactNode }) {
       <div className="border-b border-gold/30 bg-gold-soft px-4 py-2">
         <h2 className="text-sm font-bold text-gold-ink">Needs your attention</h2>
       </div>
-      <div className="divide-y divide-line">{children}</div>
+      <ScrollArea className="max-h-96">
+        <div className="divide-y divide-line">{children}</div>
+      </ScrollArea>
     </div>
   );
 }
@@ -460,7 +465,7 @@ export function ContactCard({
     );
   }
   return (
-    <Card className="!border-ok/30 !bg-ok-soft">
+    <Card className="setru-contact !border-ok/30 !bg-ok-soft">
       <p className="mb-4 flex items-center gap-2 text-base font-bold text-ok">
         <Icon name="check" className="shrink-0" />
         {title}

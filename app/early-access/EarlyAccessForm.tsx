@@ -14,10 +14,15 @@ const roles = [
 
 function JoinButton() {
   const { pending } = useFormStatus();
-  return <Button type="submit" disabled={pending} className="w-full sm:w-auto">
-    {pending ? "Joining…" : "Join the waitlist"}
-    <Icon name="arrow" className="ml-2 size-4" />
-  </Button>;
+  return (
+    <>
+      <Button type="submit" disabled={pending} aria-busy={pending} className="w-full sm:w-auto sm:min-w-44">
+        {pending ? "Joining…" : "Join the waitlist"}
+        <Icon name="arrow" className="ml-2 size-4" />
+      </Button>
+      <span className="sr-only" role="status">{pending ? "Sending your waitlist request…" : ""}</span>
+    </>
+  );
 }
 
 export default function EarlyAccessForm() {
@@ -30,7 +35,7 @@ export default function EarlyAccessForm() {
           <legend className="field__lbl">Which best describes you?</legend>
           <div className="roles">
             {roles.map(([value, title, detail]) => (
-              <label key={value} className={`role${role === value ? " role--on" : ""}`}>
+              <label key={value} className={`role setru-action motion-safe:transition-colors motion-safe:duration-100${role === value ? " role--on" : ""}`}>
                 <input type="radio" name="role" value={value} required checked={role === value} onChange={() => select(value)} />
                 <span className="role__check" aria-hidden="true" />
                 <span className="role__label">

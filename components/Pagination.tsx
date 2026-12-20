@@ -13,8 +13,8 @@ export function Pagination({ page, total, base }: { page: number; total: number;
   if (pages < 2) return null;
   const href = (n: number) => base + (base.includes("?") ? "&" : "?") + "page=" + n;
   return <nav aria-label="Pages" className="my-4 flex flex-wrap items-center gap-4 text-sm">
-    {page > 1 && <Link className="underline" href={href(page - 1)}>Previous</Link>}
+    {page > 1 && <Link className="shell-link min-w-11 justify-center underline" href={href(page - 1)}>Previous</Link>}
     <span>Page {page} of {pages}</span>
-    {page < pages && <Link className="underline" href={href(page + 1)}>Next</Link>}
+    {page < pages && <Link className="shell-link min-w-11 justify-center underline" href={href(page + 1)}>Next</Link>}
   </nav>;
 }

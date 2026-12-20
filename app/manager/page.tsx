@@ -15,6 +15,7 @@ import {
   ShiftStatusBadge,
   StatCard,
 } from "@/components/ui";
+import { ShiftBrief } from "@/components/CardDetails";
 import { Icon } from "@/components/Icon";
 import { formatRate, formatShiftBlock } from "@/lib/format";
 import { currentClearance, hiringHeld } from "@/lib/hiring-status";
@@ -126,12 +127,12 @@ export default async function ManagerDashboard() {
         />
       ) : (
         <div className="space-y-8">
-          <div className="summary-grid">
+          <div className="setru-reveal summary-grid">
             <StatCard label="Open shifts" value={shifts.filter((shift) => hiringOpen(shift, now)).length} icon="calendar" />
             <StatCard label="Applications to review" value={attention.reduce((total, item) => total + item.count, 0)} icon="people" tone="booked" />
             <StatCard label="Ready to complete" value={shifts.filter((shift) => cues.get(shift.id) === "completion").length} icon="check" tone="warn" />
           </div>
-          <ShiftListSection title="Active shifts" shifts={byGroup.active} cues={cues} empty="No active shifts." />
+          <ShiftListSection title="Active shifts" showBrief shifts={byGroup.active} cues={cues} empty="No active shifts." />
           <ShiftListSection
             title="Past shifts"
             shifts={byGroup.archive}
@@ -148,9 +149,11 @@ function ShiftListSection({
   title,
   shifts,
   cues,
+  showBrief = false,
   empty,
 }: {
   title: string;
+  showBrief?: boolean;
   cues: ReadonlyMap<string, "review" | "elapsed" | "completion">;
   shifts: Array<
     Awaited<ReturnType<typeof prisma.shift.findMany>>[number] & {
@@ -172,59 +175,62 @@ function ShiftListSection({
             const cue = cues.get(s.id);
             const reviewCount = actionableApplicantCount(s);
             return (
-              <Link
-                key={s.id}
-                href={`/manager/shifts/${s.id}`}
-                className="card-link"
-              >
-                <div className="grid grid-cols-[auto,minmax(0,1fr)] items-start gap-x-3 gap-y-2 sm:grid-cols-[auto,minmax(0,1fr),auto]">
-                  <DateBlock date={s.startDate} />
-                  <div className="min-w-0 flex-1">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <p className="text-lg font-bold leading-snug text-ink">
-                        {s.productionName}
+              <div key={s.id} className="card-link !p-0">
+                <Link
+                  href={`/manager/shifts/${s.id}`}
+                  className="block rounded-lg px-4 py-3"
+                >
+                  <div className="grid grid-cols-[auto,minmax(0,1fr)] items-start gap-x-3 gap-y-2 sm:grid-cols-[auto,minmax(0,1fr),auto]">
+                    <DateBlock date={s.startDate} />
+                    <div className="min-w-0 flex-1">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <p className="text-lg font-bold leading-snug text-ink">
+                          {s.productionName}
+                        </p>
+                        <ShiftStatusBadge status={s.status} held={s.hiringHeld} />
+                        <Icon name="chevron" className="size-4 shrink-0 text-coral-ink" />
+                      </div>
+                      <p className="mt-0.5 text-sm text-ink-muted">
+                        {s.location} ·{" "}
+                        {formatShiftBlock(
+                          s.startDate,
+                          s.endDate,
+                          s.dailyStartTime,
+                          s.dailyEndTime,
+                        )}
                       </p>
-                      <ShiftStatusBadge status={s.status} held={s.hiringHeld} />
+                      <div className="mt-1.5 flex flex-wrap items-center gap-x-4 gap-y-1">
+                        <span className="text-sm font-medium text-ink">
+                          {formatRate(s.rate, s.rateUnit)}
+                        </span>
+                        <CapacityMeter booked={s.bookedCount} needed={s.marshalsNeeded} />
+                      </div>
                     </div>
-                    <p className="mt-0.5 text-sm text-ink-muted">
-                      {s.location} ·{" "}
-                      {formatShiftBlock(
-                        s.startDate,
-                        s.endDate,
-                        s.dailyStartTime,
-                        s.dailyEndTime,
+                    <div className="col-start-2 space-y-1 text-sm sm:col-start-3 sm:text-right">
+                      {reviewCount > 0 && (
+                        <p className="font-medium text-gold-ink">
+                          {reviewCount} to review
+                        </p>
                       )}
-                    </p>
-                    <div className="mt-1.5 flex flex-wrap items-center gap-x-4 gap-y-1">
-                      <span className="text-sm font-medium text-ink">
-                        {formatRate(s.rate, s.rateUnit)}
-                      </span>
-                      <CapacityMeter booked={s.bookedCount} needed={s.marshalsNeeded} />
+                      {s.hiringHeld && <p className="text-ink-muted">New applications and decisions are paused.</p>}
+                      {hiringOpen(s) && reviewCount === 0 && (
+                        <p className="text-ink-soft">No new applicants</p>
+                      )}
+                      {cue === "elapsed" && (
+                        <p className="font-medium text-warn">
+                          Call time has passed
+                        </p>
+                      )}
+                      {cue === "completion" && (
+                        <p className="font-medium text-warn">
+                          Ready to complete
+                        </p>
+                      )}
                     </div>
                   </div>
-                  <div className="col-start-2 space-y-1 text-sm sm:col-start-3 sm:text-right">
-                    {reviewCount > 0 && (
-                      <p className="font-medium text-gold-ink">
-                        {reviewCount} to review
-                      </p>
-                    )}
-                    {s.hiringHeld && <p className="text-ink-muted">New applications and decisions are paused.</p>}
-                    {hiringOpen(s) && reviewCount === 0 && (
-                      <p className="text-ink-soft">No new applicants</p>
-                    )}
-                    {cue === "elapsed" && (
-                      <p className="font-medium text-warn">
-                        Call time has passed
-                      </p>
-                    )}
-                    {cue === "completion" && (
-                      <p className="font-medium text-warn">
-                        Ready to complete
-                      </p>
-                    )}
-                  </div>
-                </div>
-              </Link>
+                </Link>
+                {showBrief && <div className="mx-3"><ShiftBrief shift={s} /></div>}
+              </div>
             );
           })}
         </div>

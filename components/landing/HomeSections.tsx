@@ -1,3 +1,4 @@
+import { CardDetails } from "@/components/CardDetails";
 import { Icon, type IconName } from "@/components/Icon";
 import { ApplicationStatusBadge, ShiftStatusBadge } from "@/components/ui";
 
@@ -11,7 +12,7 @@ const shiftFacts: { icon: IconName; label: string; value: string }[] = [
 export function ExampleShift() {
   return (
     <div className="home-shift-stage">
-      <figure className="home-shift">
+      <figure className="home-shift setru-reveal">
         <figcaption className="home-shift-caption">
           <Icon name="clipboard" className="size-4 shrink-0" /> Example shift · no live vacancy
         </figcaption>
@@ -39,11 +40,11 @@ export function ExampleShift() {
               <dt>Duties</dt>
               <dd>Direct pedestrians around the set and keep the unit entrance clear.</dd>
             </div>
-            <div>
-              <dt>Travel</dt>
-              <dd>Five minutes from the Overground. No crew parking.</dd>
-            </div>
           </dl>
+          <CardDetails label="Travel and parking" subject="the example shift" facts={[
+            ["Travel", "Five minutes from the Overground."],
+            ["Parking", "No crew parking."],
+          ]} />
         </div>
       </figure>
     </div>
@@ -62,7 +63,7 @@ export function Audience() {
       <div className="marketing-width">
         <h2 id="who-heading" className="home-section-title">Who it’s for</h2>
         <div className="home-audience-grid">
-          <article id="managers" className="home-audience-panel home-manager" aria-labelledby="manager-heading">
+          <article id="managers" tabIndex={-1} className="home-audience-panel home-manager" aria-labelledby="manager-heading">
             <div>
               <p className="home-eyebrow">For location managers</p>
               <h3 id="manager-heading">Fill the shift with confidence.</h3>
@@ -84,7 +85,7 @@ export function Audience() {
             </figure>
           </article>
 
-          <article id="marshals" className="home-audience-panel home-marshal" aria-labelledby="marshal-heading">
+          <article id="marshals" tabIndex={-1} className="home-audience-panel home-marshal" aria-labelledby="marshal-heading">
             <div>
               <p className="home-eyebrow">For working marshals</p>
               <h3 id="marshal-heading">Know the job before you apply.</h3>
@@ -127,7 +128,7 @@ const steps = [
 
 export function HiringProcess() {
   return (
-    <section id="loop" className="home-section home-process" aria-labelledby="process-heading">
+    <section id="loop" tabIndex={-1} className="home-section home-process" aria-labelledby="process-heading">
       <div className="marketing-width">
         <h2 id="process-heading" className="home-section-title">From call time to completion</h2>
         <ol className="home-steps" role="list">
@@ -159,7 +160,7 @@ const comparison = [
 
 export function WhySetru() {
   return (
-    <section id="why" className="home-section home-why" aria-labelledby="why-heading">
+    <section id="why" tabIndex={-1} className="home-section home-why" aria-labelledby="why-heading">
       <div className="marketing-width home-why-grid">
         <div>
           <h2 id="why-heading" className="home-section-title">Why Setru exists</h2>

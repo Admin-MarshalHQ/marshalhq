@@ -4,7 +4,7 @@ import { auth } from "@/lib/auth";
 import { redirect } from "next/navigation";
 import { notificationInboxText } from "@/lib/copy";
 import { prisma } from "@/lib/db";
-import { Card, EmptyState, PageHeader } from "@/components/ui";
+import { Button, Card, EmptyState, PageHeader } from "@/components/ui";
 import { markNotificationRead } from "@/app/actions/auth";
 
 export const metadata: Metadata = { title: "Inbox" };
@@ -56,7 +56,7 @@ export default async function NotificationsPage({ searchParams }: { searchParams
                   <p className="mt-1 whitespace-pre-wrap text-sm text-ink-muted">
                     {n.body}
                   </p>
-                  {n.link && <a href={n.link} className="text-sm underline">Open record</a>}
+                  {n.link && <a href={n.link} className="inline-flex min-h-11 items-center text-sm underline">Open record</a>}
                   <p className="mt-2 font-mono text-[11px] uppercase tracking-[0.04em] text-ink-soft">
                     {n.createdAt.toLocaleString("en-GB", {timeZone: "Europe/London", timeZoneName: "short"})}
                   </p>
@@ -68,12 +68,9 @@ export default async function NotificationsPage({ searchParams }: { searchParams
                       await markNotificationRead(n.id);
                     }}
                   >
-                    <button
-                      type="submit"
-                      className="shell-link text-coral-ink"
-                    >
+                    <Button type="submit" variant="ghost">
                       Mark read
-                    </button>
+                    </Button>
                   </form>
                 )}
               </div>

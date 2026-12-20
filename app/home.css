@@ -24,12 +24,18 @@
 .home-nav-waitlist { padding-inline: 0.75rem; }
 .home-mobile-menu summary { cursor: pointer; }
 .home-mobile-menu summary::-webkit-details-marker { display: none; }
+.home-mobile-menu[open] summary { @apply bg-coral-soft text-coral-ink; }
+.home-menu-glyph { display: grid; }
+.home-menu-glyph svg { grid-area: 1 / 1; }
+.home-mobile-menu:not([open]) .home-menu-glyph svg:last-child,
+.home-mobile-menu[open] .home-menu-glyph svg:first-child { opacity: 0; }
 
 .home-menu-panel {
   @apply absolute z-10 grid border border-line bg-white p-1.5 shadow-panel;
   top: calc(100% - 0.125rem);
   inset-inline-end: max(var(--gutter), env(safe-area-inset-right));
   width: min(14rem, calc(100% - 2 * var(--gutter)));
+  max-height: 65dvh;
   border-radius: 0.875rem;
 }
 
@@ -122,11 +128,16 @@
   padding: clamp(0.625rem, 2vw, 0.875rem);
 }
 
-.home-shift-brief { @apply grid gap-2 text-[0.8125rem] leading-[1.45]; }
+.home-shift-brief { @apply mb-3 text-[0.8125rem] leading-[1.45]; }
 .home-shift-brief > div { @apply grid grid-cols-[3.2rem_minmax(0,1fr)] gap-2; }
 .home-shift-brief dt { @apply font-bold; }
 .home-shift-brief dd { @apply text-ink-muted; }
-.home-shift-brief > div + div { @apply border-t border-line pt-2; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .home-menu-glyph svg { transition: opacity 120ms ease-out, filter 120ms ease-out; }
+  .home-mobile-menu:not([open]) .home-menu-glyph svg:last-child,
+  .home-mobile-menu[open] .home-menu-glyph svg:first-child { filter: blur(3px); }
+}
 
 .home-section { padding-block: var(--home-spacing); }
 
@@ -277,7 +288,9 @@
 @media (min-width: 720px) {
   .home-audience-grid { grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); }
   .home-why-grid { grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.15fr); }
-  .home-hero-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1.06fr); }
+  /* Keep the main action still when the example expands. */
+  .home-hero-grid { align-items: start; grid-template-columns: minmax(0, 1fr) minmax(0, 1.06fr); }
+  .home-hero-grid > :first-child { padding-top: 1rem; }
   .home-hero h1 { font-size: clamp(2.5rem, 5.55vw, 5rem); }
 }
 

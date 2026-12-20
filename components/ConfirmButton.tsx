@@ -48,14 +48,14 @@ export default function ConfirmButton({
         ref={dialog}
         aria-labelledby={`${id}-title`}
         aria-describedby={`${id}-description`}
-        className="w-[calc(100%-2rem)] max-w-lg rounded-lg border border-line bg-white p-5 text-ink shadow-panel backdrop:bg-ink/50 sm:p-6"
+        className="setru-dialog setru-scroll w-[calc(100%-2rem)] max-w-lg rounded-lg border border-line bg-white p-5 text-ink shadow-panel backdrop:bg-ink/50 sm:p-6"
         onCancel={(event) => {
           if (busy) event.preventDefault();
         }}
       >
         <h2 id={`${id}-title`} className="text-xl font-bold tracking-tight">{title}</h2>
         <div id={`${id}-description`} className="mt-2 text-sm text-ink-muted">{description}</div>
-        <div className="mt-5 flex flex-wrap justify-end gap-2">
+        <div className="mt-5 flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:justify-end">
           <Button
             variant="secondary"
             autoFocus
@@ -67,6 +67,7 @@ export default function ConfirmButton({
           <Button
             variant={variant === "danger" ? "danger" : "primary"}
             disabled={busy}
+            aria-busy={busy || undefined}
             onClick={() => {
               if (busy) return;
               setWorking(true);

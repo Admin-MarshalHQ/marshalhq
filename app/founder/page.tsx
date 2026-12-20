@@ -59,7 +59,7 @@ export default async function FounderOverviewPage() {
       />
 
       <PendingShiftEmails founder />
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+      <div className="setru-reveal grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
         <StatCard label="Confirmed waitlist" value={confirmedWaitlist}
           sub={pendingConfirmations ? `${pendingConfirmations} pending email${pendingConfirmations === 1 ? "" : "s"}` : undefined}
           href={pendingConfirmations ? "/founder/waitlist?filter=pending" : "/founder/waitlist"} />

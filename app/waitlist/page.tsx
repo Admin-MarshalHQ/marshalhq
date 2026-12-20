@@ -9,8 +9,8 @@ export const metadata: Metadata = {
 };
 
 export default function WaitlistPage() {
-  return <section className="mx-auto max-w-3xl py-4 sm:py-10" aria-labelledby="waitlist-heading">
+  return <section className="mx-auto max-w-3xl py-4 sm:py-10 setru-reveal" aria-labelledby="waitlist-heading">
     <Waitlist standalone />
-    <Link className="mt-5 inline-block font-semibold text-coral-ink underline" href="/demo">Explore the demo</Link>
+    <Link className="mt-5 inline-flex min-h-11 items-center font-semibold text-coral-ink underline" href="/demo">Explore the demo</Link>
   </section>;
 }

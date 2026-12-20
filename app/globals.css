@@ -245,10 +245,103 @@ body:has(.mhq-public-home) .mhq-app-footer {
 .waitlist-form .form__legal { @apply flex-1 basis-56 text-sm text-ink-muted; }
 .waitlist-form .form__error { @apply mb-4 rounded-md border border-danger bg-danger-soft p-3 text-danger; }
 
+/* Feedback never gates navigation or the availability of a control. */
+:where(.setru-action, .shell-link, .shell-icon, .workspace-nav a, .card-link, summary) {
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: rgb(183 65 54 / 0.12);
+}
+
+:where(.setru-action, .shell-link, .shell-icon, .workspace-nav a, a.card-link, .card-link > a):active:not(:disabled) {
+  filter: brightness(0.92);
+}
+
+button.setru-action[aria-busy="true"] { cursor: progress; }
+button.setru-action[aria-busy="true"]::before {
+  content: "";
+  flex: none;
+  width: 1em;
+  height: 1em;
+  margin-inline-end: 0.5rem;
+  border: 2px solid currentColor;
+  border-inline-end-color: transparent;
+  border-radius: 50%;
+}
+
+.setru-contact :is(a[href^="tel:"], a[href^="mailto:"]) {
+  @apply inline-flex min-h-11 max-w-full items-center rounded-md font-semibold;
+  overflow-wrap: anywhere;
+}
+
+.mhq-main details > summary {
+  min-height: 2.75rem;
+  cursor: pointer;
+}
+
+.mhq-main details > summary:not(.setru-action, .shell-icon) { padding-block: 0.75rem; }
+
+/* Constrain scroll chaining to the active surface, retaining native momentum
+   and boundary resistance wherever the platform provides it. */
+.setru-scroll {
+  overflow-y: auto;
+  overscroll-behavior-y: contain;
+  -webkit-overflow-scrolling: touch;
+}
+
+.setru-dialog {
+  max-height: calc(100vh - 2rem);
+  max-height: calc(100dvh - 2rem - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+}
+
+html:has(.setru-dialog[open]) { overflow: hidden; }
+
+.setru-dialog::backdrop {
+  background: rgb(15 23 42 / 0.5);
+  -webkit-backdrop-filter: blur(5px);
+  backdrop-filter: blur(5px);
+}
+
+@keyframes setru-confirm {
+  0% { box-shadow: 0 0 0 0 rgb(22 101 52 / 0.32); }
+  100% { box-shadow: 0 0 0 8px rgb(22 101 52 / 0); }
+}
+
+@keyframes setru-draw-check {
+  from { stroke-dashoffset: 16; }
+  to { stroke-dashoffset: 0; }
+}
+
+@keyframes setru-unmask {
+  from { clip-path: inset(0 0 85% 0 round 0.75rem); }
+  to { clip-path: inset(-0.75rem round 0.75rem); }
+}
+
+@keyframes setru-dialog-in {
+  from { opacity: 0; transform: translateY(6px) scale(0.985); }
+}
+
+@keyframes setru-progress { to { transform: rotate(1turn); } }
+
+@media (prefers-reduced-motion: no-preference) {
+  .setru-scroll-body { transition: translate 220ms cubic-bezier(0.2, 0.9, 0.35, 1.18); }
+  .setru-scroll-body[data-pulling] {
+    translate: 0 var(--edge-pull);
+    transition: none;
+  }
+  .setru-confirmed { animation: setru-confirm 340ms ease-out; }
+  .setru-confirmed > svg path {
+    stroke-dasharray: 16;
+    animation: setru-draw-check 190ms ease-out;
+  }
+  .setru-reveal { animation: setru-unmask 180ms cubic-bezier(0.2, 0, 0, 1); }
+  .setru-reveal:focus-within { clip-path: none !important; }
+  .setru-dialog[open] { animation: setru-dialog-in 150ms ease-out; }
+  button.setru-action[aria-busy="true"]::before { animation: setru-progress 750ms linear infinite; }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
-    animation-duration: 0.01ms !important;
+    animation: none !important;
     scroll-behavior: auto !important;
-    transition-duration: 0.01ms !important;
+    transition: none !important;
   }
 }

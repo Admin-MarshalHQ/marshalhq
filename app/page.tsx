@@ -7,6 +7,7 @@ import { BrandLogo } from "@/components/BrandLogo";
 import { Icon } from "@/components/Icon";
 import { ButtonLink } from "@/components/ui";
 import { Audience, ExampleShift, HiringProcess, WhySetru } from "@/components/landing/HomeSections";
+import HomeMenu from "@/components/landing/HomeMenu";
 import Waitlist from "./early-access/Waitlist";
 import "./home.css";
 
@@ -59,14 +60,7 @@ export default async function Landing() {
               <span className="hidden sm:inline">{open ? "Join the waitlist" : "View demo"}</span>
               <span className="sm:hidden">{open ? "Join waitlist" : "Demo"}</span>
             </ButtonLink>
-            <details className="home-mobile-menu">
-              <summary className="shell-icon list-none" aria-label="About Setru menu">
-                <Icon name="menu" />
-              </summary>
-              <nav aria-label="About Setru" className="home-menu-panel">
-                {navigation.map(({ href, label }) => <a key={href} href={href} className="shell-link">{label}</a>)}
-              </nav>
-            </details>
+            <HomeMenu items={navigation} />
           </div>
         </div>
       </header>
@@ -83,7 +77,7 @@ export default async function Landing() {
               <ButtonLink href="/demo">
                 View demo <Icon name="arrow" className="size-4 shrink-0" />
               </ButtonLink>
-              <a href="#waitlist" className="home-text-link">{open ? "Join the waitlist" : "Private beta access"}</a>
+              <a href="#waitlist" className="home-text-link setru-action">{open ? "Join the waitlist" : "Private beta access"}</a>
             </div>
           </div>
           <ExampleShift />

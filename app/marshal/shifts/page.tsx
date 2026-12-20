@@ -6,6 +6,7 @@ import {
   EmptyState,
   PageHeader,
 } from "@/components/ui";
+import { ShiftBrief } from "@/components/CardDetails";
 import { ShiftListing } from "@/components/ShiftListing";
 import { isShiftSchedulable, londonCallDate } from "@/lib/state";
 
@@ -67,11 +68,12 @@ export default async function BrowseShiftsPage() {
           body="Check back soon. New shifts appear here as managers publish them."
         />
       ) : (
-        <ul className="grid gap-4 md:grid-cols-2">
+        <ul className="grid items-start gap-4 md:grid-cols-2">
           {shifts.map(shift => (
             <ShiftListing
               key={shift.id}
               shift={shift}
+              brief={<ShiftBrief shift={shift} preview />}
               byline={shift.manager.managerProfile?.companyName ?? "Manager"}
               booked={shift._count.applications}
               status={shift.applications[0]?.status}

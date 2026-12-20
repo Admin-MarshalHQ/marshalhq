@@ -12,6 +12,7 @@ import {
 } from "@/lib/zod";
 
 export type ProfileActionState = {
+  saved?: boolean;
   error?: string;
   fieldErrors?: Partial<Record<string, string>>;
 } | null;
@@ -132,5 +133,5 @@ export async function saveAccountPhoneAction(
     data: { phone: parsed.data.phone },
   });
   revalidatePath("/settings");
-  redirect("/settings");
+  return { saved: true };
 }
