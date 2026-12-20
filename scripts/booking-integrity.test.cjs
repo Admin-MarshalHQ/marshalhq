@@ -54,10 +54,12 @@ test("real booking actions serialise decisions and credit each worker once", asy
     catch (e) { if (e.digest?.startsWith("NEXT_REDIRECT;")) return e.digest; throw e; }
     throw new Error("Expected action redirect");
   }
+  const confirmsBooking = (result, shiftId) =>
+    result.includes(`/manager/shifts/${shiftId}/booking?booked=1;`);
   const first = await shift(2,[a,b,c]);
   assert.match(await invoke(outsider,accept,first.apps[0].id),/pilot-access/);
   const attempts = await Promise.all(first.apps.map(app => invoke(manager,accept,app.id)));
-  assert.equal(attempts.filter(x => x.includes("/booking;")).length,2);
+  assert.equal(attempts.filter(result => confirmsBooking(result, first.id)).length,2);
   const booked = await db.application.findMany({where:{shiftId:first.id,status:"ACCEPTED"},orderBy:{decidedAt:"asc"}});
   assert.equal(booked.length,2);
   assert.equal((await db.shift.findUniqueOrThrow({where:{id:first.id}})).status,"FILLED");
@@ -137,7 +139,7 @@ test("real booking actions serialise decisions and credit each worker once", asy
   assert.ok(closed.every(row => row.attendance === null));
   const sameMarshal = await Promise.all([shift(1,[a]),shift(1,[a])]);
   const simultaneous = await Promise.all(sameMarshal.map(s => invoke(manager,accept,s.apps[0].id)));
-  assert.equal(simultaneous.filter(result => result.includes("/booking;")).length,1);
+  assert.equal(simultaneous.filter((result, index) => confirmsBooking(result, sameMarshal[index].id)).length,1);
   const race = await shift(1,[c]);
   await Promise.all([invoke(manager,accept,race.apps[0].id),invoke(manager,reject,race.apps[0].id)]);
   const final = await db.application.findUniqueOrThrow({where:{id:race.apps[0].id}});
