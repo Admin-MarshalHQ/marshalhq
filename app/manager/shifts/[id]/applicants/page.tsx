@@ -12,6 +12,7 @@ import {
   PageHeader,
   ShiftStatusBadge,
 } from "@/components/ui";
+import { CardDetails } from "@/components/CardDetails";
 import { Icon } from "@/components/Icon";
 import { formatRate, formatShiftBlock } from "@/lib/format";
 import { AVAILABILITY_LABEL } from "@/lib/state";
@@ -118,13 +119,11 @@ export default async function ApplicantReviewPage({
                     <ApplicationStatusBadge status={a.status} />
                   </div>
                   <p className="mt-1 text-sm text-ink-muted">{profile.baseLocation} · up to {profile.travelRadiusMiles} miles</p>
-                  <dl className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-sm text-ink-muted">
-                    <div><dt className="sr-only">Availability</dt><dd>{availability}</dd></div>
-                    <div><dt className="inline font-semibold">Transport </dt><dd className="inline">{practicalAnswer(profile.hasTransport)}</dd></div>
+                  <dl className="mt-1 flex flex-wrap gap-x-4 gap-y-1 text-sm text-ink-muted">
+                    <div><dt className="inline font-semibold">Availability </dt><dd className="inline">{availability}</dd></div>
+                    <div><dt className="inline font-semibold">Own transport </dt><dd className="inline">{practicalAnswer(profile.hasTransport)}</dd></div>
                     <div><dt className="inline font-semibold">Driving licence </dt><dd className="inline">{practicalAnswer(profile.hasDriversLicence)}</dd></div>
                   </dl>
-                  <p className="mt-2 line-clamp-2 text-sm">{profile.experienceSummary}</p>
-                  {profile.training && <p className="mt-1 line-clamp-2 text-sm text-ink-muted"><span className="font-semibold">Training reported </span>{profile.training}</p>}
                   <p className="mt-2 text-sm font-medium text-ink-muted">
                     Shifts recorded as worked: {a.marshal._count.applications}
                   </p>
@@ -136,6 +135,12 @@ export default async function ApplicantReviewPage({
                 >
                   View application <Icon name="chevron" className="size-4 shrink-0" />
                 </Link>
+                <div className="col-span-full min-w-0">
+                  <CardDetails label="Experience and training" subject={profile.fullName} preview={profile.experienceSummary} facts={[
+                    ["Experience", profile.experienceSummary],
+                    ["Training reported", profile.training],
+                  ]} />
+                </div>
               </li>
             );
           })}

@@ -1,4 +1,5 @@
 import { bookedMarshalContacts } from "@/lib/booking-contacts";
+import { Icon } from "@/components/Icon";
 import { ShiftEmailStatus } from "@/components/ShiftEmailStatus";
 import { RunAttendance } from "@/components/RunAttendance";
 import { marshalApplicationOutcome } from "@/lib/application-outcome";
@@ -29,7 +30,7 @@ export default async function BookingPage({
   searchParams,
 }: {
   params: { id: string };
-  searchParams: { reviewed?: string };
+  searchParams: { reviewed?: string; booked?: string };
 }) {
   const user = await requireRole("MANAGER");
   const shift = await prisma.shift.findUnique({
@@ -94,7 +95,11 @@ export default async function BookingPage({
   return (
     <div>
       <PageHeader
-        kicker={isCompleted ? "Attendance record" : "Booking confirmed"}
+        kicker={isCompleted ? "Attendance record" : (
+          <span className={`inline-flex items-center gap-1.5 rounded-full bg-ok-soft px-2.5 py-1 text-ok${searchParams.booked === "1" ? " setru-confirmed" : ""}`}>
+            <Icon name="check" className="size-4" /> Booking confirmed
+          </span>
+        )}
         back={{ href: `/manager/shifts/${shift.id}`, label: "Back to shift" }}
         title={shift.productionName}
         subtitle={formatShiftBlock(

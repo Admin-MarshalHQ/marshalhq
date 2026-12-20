@@ -1,7 +1,9 @@
 import { Icon } from "@/components/Icon";
+import { ScrollArea } from "@/components/ScrollArea";
 import { ShiftFacts } from "@/components/ShiftFacts";
 import { ShiftListing } from "@/components/ShiftListing";
 import ConfirmButton from "@/components/ConfirmButton";
+import styles from "@/components/CardDetails.module.css";
 import {
   ApplicationStatusBadge, Button, ButtonLink, CapacityMeter, Card, ContactCard, DateBlock, DL,
   Kicker, PageHeader, ShiftStatusBadge, StatCard, StatusBadge,
@@ -16,7 +18,17 @@ type DetailProps = { shift: DemoShift; applications: Application[]; act: (move: 
 const sectionTitle = "mb-3 text-xl font-bold tracking-tight";
 
 function Back({ href, children }: { href: string; children: React.ReactNode }) {
-  return <a className="my-2 inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-ink-muted hover:text-coral-ink" href={href}><Icon name="back" className="size-4" />{children}</a>;
+  return <a className="setru-action my-2 inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-ink-muted hover:text-coral-ink" href={href}><Icon name="back" className="size-4" />{children}</a>;
+}
+
+function More({ label, children }: { label: string; children: React.ReactNode }) {
+  return <details className={`demo-more mt-4 ${styles.details}`}>
+    <summary className="setru-action">
+      {label}
+      <span className={styles.toggle} aria-hidden="true" />
+    </summary>
+    <div className="setru-reveal">{children}</div>
+  </details>;
 }
 
 export function Marketplace({ shifts, applications }: ListProps) {
@@ -64,13 +76,15 @@ export function ManagerDashboard({ shifts, applications }: ListProps) {
     <PageHeader title="Production dashboard" subtitle={`${manager.name} · ${company}`} />
     {pending.length > 0 && <div className="mb-5 overflow-hidden rounded-md border border-gold/40 bg-white shadow-card">
       <h2 className="border-b border-gold/30 bg-gold-soft px-4 py-2 text-sm font-bold text-gold-ink">Needs your attention</h2>
-      {shifts.map(s => {
-        const count = pending.filter(a => a.shift === s.id).length;
-        return count > 0 && <a key={s.id} href={`#manager/${s.id}`} className="flex items-center justify-between gap-3 border-b border-line px-4 py-3 text-sm last:border-b-0 hover:bg-surface-subtle">
-          <span><strong>{s.productionName}</strong><span className="block text-ink-muted">{count} to review · {roster(s, applications).booked} of {s.marshalsNeeded} booked</span></span>
-          <span className="font-semibold text-coral-ink">Review applicants →</span>
-        </a>;
-      })}
+      <ScrollArea className="max-h-96">
+        {shifts.map(s => {
+          const count = pending.filter(a => a.shift === s.id).length;
+          return count > 0 && <a key={s.id} href={`#manager/${s.id}`} data-demo-card="" className="setru-action flex items-center justify-between gap-3 border-b border-line px-4 py-3 text-sm last:border-b-0 hover:bg-surface-subtle focus-visible:outline-offset-[-3px]">
+            <span><strong>{s.productionName}</strong><span className="block text-ink-muted">{count} to review · {roster(s, applications).booked} of {s.marshalsNeeded} booked</span></span>
+            <span className="font-semibold text-coral-ink">Review applicants →</span>
+          </a>;
+        })}
+      </ScrollArea>
     </div>}
     <div className="demo-stats grid grid-cols-2 gap-3">
       <StatCard label="Open shifts" value={shifts.filter(s => roster(s, applications).open).length} icon="calendar" />
@@ -140,16 +154,14 @@ function Booking({ shift, application, applications, managerView = false, fromDa
     {managerView && <p className="mt-4 text-sm font-semibold">
       {r.open ? "One place is still open." : "All places are booked."}
     </p>}
-    {managerView && <details className="demo-more mt-4">
-      <summary>{person.name}’s application</summary>
+    {managerView && <More label={`${person.name}’s application`}>
       <p className="mb-1 font-bold">Cover note</p><p className="mb-4">{application.coverNote}</p>
       <ProfileFacts person={person} />
-    </details>}
-    <details className="demo-more mt-4">
-      <summary>Shift duties and rate</summary>
+    </More>}
+    <More label="Shift duties and rate">
       <p className="mb-2 font-bold">{formatRate(shift.rate, shift.rateUnit)}</p>
       <p>{shift.duties}</p>
-    </details>
+    </More>
   </>;
 }
 
@@ -170,12 +182,13 @@ export function MarshalShift({ shift, applications, act, fromDashboard }: Detail
       <div className="min-w-0 space-y-3">
         {outcome && <Card variant="highlight"><StatusBadge label={outcome.label} tone={outcome.tone} /><p className="mt-2 text-sm">{outcome.detail}</p></Card>}
         <Brief shift={shift} booked={r.booked} />
-        {(own || r.open) && <Card><Kicker>Your cover note</Kicker><p className="mt-2 text-sm">{own?.coverNote ?? shift.note}</p></Card>}
+        {own ? <More label="Your submitted cover note"><p>{own.coverNote}</p></More>
+          : r.open && <Card><Kicker>Your cover note</Kicker><p className="mt-2 text-sm">{shift.note}</p></Card>}
         <Contact />
       </div>
       {!own && r.open && <aside className="demo-decision">
         <div className="demo-decision-context"><h2>Apply for this shift</h2><p>{shift.productionName} · {shift.dailyStartTime}–{shift.dailyEndTime}</p></div>
-        <Button className="w-full" onClick={() => { act({ type: "apply", shift: shift.id, marshal: viewerMarshal }); window.location.hash = "marshal/dashboard"; }}>Send application</Button>
+        <Button className="w-full" onClick={() => act({ type: "apply", shift: shift.id, marshal: viewerMarshal })}>Send application</Button>
       </aside>}
     </div>
   </>;
@@ -193,7 +206,7 @@ export function ManagerShift({ shift, applications }: Omit<DetailProps, "act">) 
         {r.entries.map(a => {
           const person = profiles[a.marshal];
           const outcome = marshalApplicationOutcome(a.status, { ...shift, ...r });
-          return <a key={a.marshal} href={`#manager/${shift.id}/${a.marshal}`} className="block border-t border-line py-3 last:pb-0 hover:text-coral-ink">
+          return <a key={a.marshal} href={`#manager/${shift.id}/${a.marshal}`} data-demo-card="" className="setru-action block border-t border-line py-3 last:pb-0 hover:text-coral-ink">
             <div className="flex items-center justify-between gap-2"><strong>{person.name}</strong><Icon name="chevron" className="size-4 shrink-0 text-coral-ink" /></div>
             <p className="mt-0.5 text-sm text-ink-muted">{person.base} · {person.transport}</p>
             {r.open && a.status === "APPLIED" && <p className="mt-1 text-sm">“{person.experience[0]}”</p>}

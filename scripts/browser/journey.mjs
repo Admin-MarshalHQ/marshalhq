@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
+import { expandCard, publicInteractions, submitWithLatency } from './interactions.mjs';
 import { devices } from 'playwright';
 
 export const people = {
@@ -119,8 +120,14 @@ export async function rehearse({ browser, base, expires, db, mail, desktop, rest
     await go(page, '/settings');
     await fill(page, { phone: person.phone });
     const [save] = await Promise.all([page.waitForResponse(response => response.request().method() === 'POST' && response.url().endsWith('/settings')), button(page, 'Save phone').click()]);
-    // A same-URL redirect may not signal response.finished() in Chromium.
-    // Verify the POST and the persisted value instead.
+    await shown(page, 'Phone details saved.');
+    if (checkRole) {
+      await field(page, 'phone').fill('bad number');
+      await absent(main(page), 'Phone details saved.');
+      await button(page, 'Save phone').click();
+      await page.getByRole('alert').waitFor();
+      await absent(main(page), 'Phone details saved.');
+    }
     assert(save.status() >= 200 && save.status() < 400);
     assert.equal((await db.user.findUniqueOrThrow({ where: { email: person.email } })).phone, person.phone);
     return href;
@@ -134,6 +141,9 @@ export async function rehearse({ browser, base, expires, db, mail, desktop, rest
     await page.locator('main:focus').waitFor();
     assert(page.url() === original, 'Skip to content changed the current URL');
   };
+  const preview = await newPage();
+  await publicInteractions(preview, base, desktop);
+  await preview.context().close();
   await go(visitor, '/demo#marshal/lockside');
   await button(visitor, 'Send application').click();
   await visitor.waitForURL(url => url.hash === '#marshal/dashboard');
@@ -314,13 +324,18 @@ export async function rehearse({ browser, base, expires, db, mail, desktop, rest
     const apps = [];
     for (const [page] of applicants) {
       await go(page, '/marshal/shifts');
+      if (page === alex) await expandCard(page, 'Shift brief for ' + name, 'Duties');
       await page.getByRole('link').filter({ hasText: name }).first().click();
       await at(page, `/marshal/shifts/${id}`);
       if (overnight) await shown(page, wrap(6));
       await noContact(page, people.manager);
-      await button(page, 'Apply for this shift').click();
+      const apply = button(page, 'Apply for this shift');
+      if (page === alex && verifyClearance) await submitWithLatency(page, apply);
+      else await apply.click();
       await page.waitForURL(url => url.searchParams.get('applied') === '1');
+      await shown(main(page), 'Application submitted.');
       await go(page, '/marshal/applications');
+      if (page === alex) await expandCard(page, 'Shift brief for ' + name, 'Rate');
       const link = page.locator('a[href^="/marshal/applications/"]').filter({ hasText: name });
       const href = await link.getAttribute('href');
       assert.match(href, /^\/marshal\/applications\//);
@@ -332,6 +347,12 @@ export async function rehearse({ browser, base, expires, db, mail, desktop, rest
     const applicantMail = await mail.get(people.manager.email, `New applicant: ${name}`);
     for (const [, person] of applicants) assert(!applicantMail.body.includes(person.name) && !applicantMail.body.includes(person.email));
     if (verifyClearance) {
+      await go(manager, '/manager');
+      await expandCard(manager, 'Shift brief for ' + name, 'Duties');
+      await go(manager, `/manager/shifts/${id}/applicants`);
+      await shown(main(manager), 'Own transport');
+      await expandCard(manager, 'Experience and training for ' + a.name, 'Experience');
+      await noContact(manager, a);
       await details(manager, id, apps[2]);
       await shown(main(manager), 'Booking clearance is outstanding');
       assert.equal(await button(manager, 'Accept and book this marshal').count(), 0);
@@ -354,6 +375,7 @@ export async function rehearse({ browser, base, expires, db, mail, desktop, rest
     await at(manager, `/manager/shifts/${id}/booking`);
     await contact(manager, a);
     await noContact(manager, b);
+    await manager.locator('main .setru-confirmed').filter({ hasText: 'Booking confirmed' }).waitFor();
     if (verifyClearance) await checkStale(alex, apps[0], 1);
     await application(alex, apps[0]);
     await contact(alex, people.manager);
@@ -389,6 +411,7 @@ export async function rehearse({ browser, base, expires, db, mail, desktop, rest
       await absent(main(manager), b.name);
       assert.equal(await button(manager, 'Accept and book this marshal').count(), 0);
       await booking(manager, id);
+      assert.equal(await manager.locator('main .setru-confirmed').filter({ hasText: 'Booking confirmed' }).count(), 0);
       await contact(manager, a);
       await noContact(manager, b);
       await application(alex, apps[0]);
@@ -655,6 +678,13 @@ async function exerciseElapsed({ db, manager, alex, bryn, casey, founder, visito
   await founder.getByRole('link', { name: 'Open', exact: true }).click();
   await at(founder, `/founder/support/${support.id}`);
   await shown(founder, supportCase);
+  await fill(founder, { note: 'Checking the original calls.' });
+  await button(founder, 'Save note').click();
+  await shown(main(founder), 'Note saved.');
+  await fill(founder, { note: 'Draft follow-up' });
+  await absent(main(founder), 'Note saved.');
+  assert.equal((await db.supportRequest.findUniqueOrThrow({ where: { id: support.id } })).founderNote,
+    'Checking the original calls.');
   await go(alex, `/founder/support/${support.id}`);
   await absent(main(alex), supportCase);
 

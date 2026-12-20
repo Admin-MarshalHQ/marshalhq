@@ -324,7 +324,7 @@ export async function acceptApplicationAction(applicationId: string) {
   await flushNotificationEmails(emailQueue);
   revalidatePath(`/manager/shifts/${shiftId}`);
   revalidatePath(`/manager/shifts/${shiftId}/applicants`);
-  redirect(`/manager/shifts/${shiftId}/booking`);
+  redirect(`/manager/shifts/${shiftId}/booking?booked=1`);
 }
 
 export async function rejectApplicationAction(applicationId: string) {

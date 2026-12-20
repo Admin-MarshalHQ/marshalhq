@@ -71,7 +71,7 @@ export default async function MarshalHome() {
       )}
 
       <ButtonLink href="/marshal/availability" variant="secondary">Manage date availability</ButtonLink>
-      <div className="summary-grid mt-4">
+      <div className="setru-reveal summary-grid mt-4">
         <StatCard label="Awaiting a decision" value={awaitingDecision.length} />
         <StatCard label="Current and upcoming bookings" value={booked.length} icon="check" tone="ok" />
         <StatCard label="Completed shifts" value={apps.filter(a => a.status === "ACCEPTED" && a.shift.status === "COMPLETED" && worked(a.attendance)).length} href="/marshal/history" icon="calendar" tone="neutral" />

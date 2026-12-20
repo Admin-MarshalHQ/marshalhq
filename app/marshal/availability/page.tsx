@@ -1,7 +1,7 @@
 import { currentBookings } from "@/lib/workspace-shifts";
 import { requireRole } from "@/lib/access";
 import { prisma } from "@/lib/db";
-import { Card, EmptyState, Kicker, PageHeader } from "@/components/ui";
+import { Button, Card, EmptyState, Kicker, PageHeader } from "@/components/ui";
 import { formatDate, formatShiftBlock } from "@/lib/format";
 import { removeAvailabilityBlockAction } from "@/app/actions/availability";
 import AvailabilityForm from "./AvailabilityForm";
@@ -85,12 +85,11 @@ export default async function AvailabilityPage() {
                     )}
                   </div>
                   <form action={remove}>
-                    <button
+                    <Button variant="danger"
                       type="submit" aria-label={`Remove unavailable dates ${formatDate(b.startDate)} to ${formatDate(b.endDate)}`}
-                      className="text-xs text-danger underline"
                     >
                       Remove
-                    </button>
+                    </Button>
                   </form>
                 </div>
               </Card>

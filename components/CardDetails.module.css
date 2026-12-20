@@ -1,0 +1,55 @@
+.details[open] + .preview {
+  display: none;
+}
+
+.details > summary::-webkit-details-marker {
+  display: none;
+}
+
+.toggle {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 1.25rem;
+  height: 1.25rem;
+}
+
+.toggle::before,
+.toggle::after {
+  content: "";
+  grid-area: 1 / 1;
+  width: 0.875rem;
+  border-top: 2px solid currentColor;
+}
+
+.toggle::before {
+  transform: rotate(90deg);
+}
+
+.details[open] .toggle::before {
+  opacity: 0;
+}
+
+/* Native disclosure still opens immediately on older browsers. */
+@media (prefers-reduced-motion: no-preference) {
+  .toggle::before {
+    transition: opacity 120ms ease-out, filter 120ms ease-out;
+  }
+
+  .details[open] .toggle::before {
+    filter: blur(2px);
+  }
+
+  @supports (interpolate-size: allow-keywords) and selector(details::details-content) {
+    .details::details-content {
+      interpolate-size: allow-keywords;
+      overflow: clip;
+      block-size: 0;
+      transition: block-size 160ms ease-out, content-visibility 160ms allow-discrete;
+    }
+
+    .details[open]::details-content {
+      block-size: auto;
+    }
+  }
+}

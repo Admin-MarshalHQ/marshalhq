@@ -224,7 +224,7 @@ export default async function ApplicantDetailPage({
                 accepted for this shift. Consider another applicant.
               </Alert>
             ) : (
-              <div className="flex flex-col gap-2">
+              <div className="mb-3 flex flex-col gap-2">
                 <ConfirmButton
                   action={accept}
                   triggerLabel="Accept and book this marshal"

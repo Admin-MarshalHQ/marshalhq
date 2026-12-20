@@ -22,6 +22,7 @@ import {
   PageHeader,
   ShiftStatusBadge,
 } from "@/components/ui";
+import { ScrollArea } from "@/components/ScrollArea";
 import ConfirmButton from "@/components/ConfirmButton";
 import {
   closeShiftAction,
@@ -391,18 +392,20 @@ export default async function ManagerShiftDetailPage({
           {shift.status === "OPEN" && pending.length > 0 && (
             <Card>
               <Kicker className="mb-2">Pending applicants</Kicker>
-              <ul className="space-y-1 text-sm">
-                {pending.map((a) => (
-                  <li key={a.id}>
-                    <Link
-                      href={`/manager/shifts/${shift.id}/applicants/${a.id}`}
-                      className="text-accent underline-offset-2 hover:underline"
-                    >
-                      {a.marshal.marshalProfile?.fullName ?? "Marshal"}
-                    </Link>
-                  </li>
-                ))}
-              </ul>
+              <ScrollArea className="max-h-72">
+                <ul className="divide-y divide-line text-sm">
+                  {pending.map((a) => (
+                    <li key={a.id}>
+                      <Link
+                        href={`/manager/shifts/${shift.id}/applicants/${a.id}`}
+                        className="setru-action flex min-h-11 items-center rounded-md px-2 font-semibold text-accent hover:bg-surface-subtle focus-visible:outline-offset-[-3px]"
+                      >
+                        {a.marshal.marshalProfile?.fullName ?? "Marshal"}
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              </ScrollArea>
             </Card>
           )}
 
@@ -418,7 +421,7 @@ export default async function ManagerShiftDetailPage({
               <ButtonLink
                 href={`/manager/shifts/${shift.id}/booking`}
                 variant="ghost"
-                className="mt-1 !min-h-0 px-0 py-0"
+                className="mt-1"
               >
                 View contact details →
               </ButtonLink>

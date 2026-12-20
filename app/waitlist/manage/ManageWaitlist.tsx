@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useFormState, useFormStatus } from "react-dom";
 import { manageWaitlistAction } from "@/app/actions/waitlist";
-import { Button, ButtonLink, Card, PageHeader } from "@/components/ui";
+import { Alert, Button, ButtonLink, Card, PageHeader } from "@/components/ui";
 
 function Choices({ confirmed }: { confirmed: boolean }) {
   const { pending } = useFormStatus();
@@ -38,10 +38,11 @@ function RequestForm({ proof }: { proof: string | null }) {
       <PageHeader title={title} />
       <Card className="space-y-4">
         {proof === null ? <p>Opening your request…</p> : invalid ?
-          <p>Open the full link in your Setru email or contact support for help.</p> : left ?
-          <p role="status">We’ve stopped waitlist emails for this address across all roles.</p> : <>
-            <p role="status">{confirmed ? "Your email is confirmed. We’ll send one update when private beta places open for your role." :
-              "Confirm to receive one update when private beta places open for your role. This won’t create an account."}</p>
+          <p role="alert">Open the full link in your Setru email or contact support for help.</p> : left ?
+          <Alert tone="success">We’ve stopped waitlist emails for this address across all roles.</Alert> : <>
+            {confirmed ?
+              <Alert tone="success">Your email is confirmed. We’ll send one update when private beta places open for your role.</Alert> :
+              <p role="status">Confirm to receive one update when private beta places open for your role. This won’t create an account.</p>}
             <p className="text-sm text-ink-muted">Leaving stops waitlist emails for this address across all roles.</p>
             {result === "retry" && <p role="alert">We couldn’t save your choice. Please retry or contact support.</p>}
             <form action={action}>
@@ -50,7 +51,7 @@ function RequestForm({ proof }: { proof: string | null }) {
             </form>
           </>}
         {(confirmed || left) && <ButtonLink href="/demo">View demo</ButtonLink>}
-        <div><Link className="underline text-sm" href="/support">Contact support</Link></div>
+        <div><Link className="inline-flex min-h-11 items-center underline text-sm" href="/support">Contact support</Link></div>
       </Card>
     </div>
   );
